@@ -12,7 +12,7 @@ The first time, it asks how many minutes a day you have and checks your
 singing range. After that it makes every choice. Each day is up to four
 blocks, timed to your budget:
 
-- **Sing first.** It plays one note, a chord tone, and tells you which other
+- **Sing chord tones.** It plays one note, a chord tone, and tells you which other
   tone to sing. It never plays the answer first, only after. The mic
   judges the note: hold it for 400 ms within half a semitone, in any octave.
   It smooths out vibrato and the odd dropped frame. If it can't hear you it

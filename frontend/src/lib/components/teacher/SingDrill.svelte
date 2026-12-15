@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Sing first. A reference tone sounds, on its own, and you sing another
+   * Sing chord tones. A reference tone sounds, on its own, and you sing another
    * tone of its chord above or below it, as far as your rung of the ladder
    * asks: at the bottom you only sing the reference back. The mic decides;
    * without one, you sing, hear the answer, and say how you did.
@@ -201,6 +201,20 @@
     if (question) void prompt(question);
   }
 
+  /** Hear the reference again. Listening stops while it plays and starts afresh after, so the piano is never heard as you. */
+  function replay() {
+    if (!question || (phase !== 'listening' && phase !== 'self-check')) return;
+    stopListening();
+    hearing = null;
+    void prompt(question);
+  }
+
+  function onKey(event: KeyboardEvent) {
+    if (event.key !== ' ' || event.target instanceof HTMLInputElement) return;
+    event.preventDefault();
+    replay();
+  }
+
   onMount(async () => {
     micOk = await openMic();
     if (!done) next();
@@ -213,6 +227,8 @@
   });
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 {#if !question}
   <p class="waiting">Asking for the microphone…</p>
 {:else}
@@ -224,11 +240,11 @@
     {/if}
     <p class="prompt">
       {#if askedOn?.echo}
-        Here is <b>{nameOf(question.chord, 'root')}</b>. Sing it back, in any octave.
+        That's <b>{nameOf(question.chord, 'root')}</b>. Sing it back, in any octave.
       {:else}
-        Here is <b>{nameOf(question.chord, question.refFn)}</b>, the {FN_NAME[question.refFn]} of
-        {question.chord.name}. Sing the
-        <b class="tone {question.targetFn}">{FN_NAME[question.targetFn]} {directionWord}</b>.
+        That's <b>{nameOf(question.chord, question.refFn)}</b>, the {FN_NAME[question.refFn]} of the
+        {question.chord.name} chord. Sing the
+        <b class="tone {question.targetFn}">{FN_NAME[question.targetFn]} {directionWord}</b> it.
       {/if}
     </p>
 
@@ -240,6 +256,7 @@
           <span class="dot" aria-hidden="true"></span>
           Sing and hold it.
         </p>
+        <button type="button" class="pill" onclick={replay}>Hear it again</button>
         {#if meter}
           <PitchMeter midi={hearing} target={question.target} {level} />
         {:else if hearing !== null}
@@ -247,6 +264,7 @@
         {/if}
       {:else if phase === 'self-check'}
         <p>Sing it, then check.</p>
+        <button type="button" class="pill" onclick={replay}>Hear it again</button>
         <button type="button" class="pill solid" onclick={reveal}>Play the answer</button>
       {:else if phase === 'result' && verdict?.kind === 'pass'}
         <p class="verdict">Yes. {nameOf(question.chord, question.targetFn)}, right where it should be.</p>

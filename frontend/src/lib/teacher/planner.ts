@@ -50,7 +50,7 @@ export function planSession(minutes: number): Block[] {
 }
 
 export const BLOCK_TITLES: Record<BlockKind, string> = {
-  sing: 'Sing first',
+  sing: 'Sing chord tones',
   ear: 'Chord tones by ear',
   position: 'One position',
   improv: 'Chord-tone improvisation'

@@ -108,7 +108,7 @@
         </p>
         <ol class="blocks">
           {#each blocks as block (block.kind)}
-            <li class:main={block.kind === 'improv'}>
+            <li>
               <span>{BLOCK_TITLES[block.kind]}</span>
               <span class="figures">{minutesLabel(block.seconds)}</span>
             </li>
@@ -253,12 +253,6 @@
     border-radius: 12px;
     background: var(--sand);
     font-weight: 600;
-  }
-
-  .blocks li.main {
-    background: var(--ink);
-    color: var(--paper);
-    font-weight: 700;
   }
 
   .rule {
