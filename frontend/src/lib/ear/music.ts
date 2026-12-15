@@ -1,19 +1,9 @@
-import type { Bucket, Config, Content, Direction, Instrument, Mode, PoolItem } from './types'
+import type { Bucket, Config, Content, Direction, Mode, PoolItem } from './types'
 
 /** Playable range: E2 to E4. Roots are drawn across it so no interval lands twice in the same place. */
 export const LOW = 40
 export const HIGH = 64
 export const RANGE_LABEL = 'E2 to E4'
-
-/** Timbre only — which instrument you drill on does not change what is being tested. */
-export const INSTRUMENTS: { value: Instrument; label: string; noun: string }[] = [
-  { value: 'guitar', label: 'Guitar', noun: 'guitar' },
-  { value: 'piano', label: 'Piano', noun: 'grand piano' },
-]
-
-export function instrumentOf(value: Instrument) {
-  return INSTRUMENTS.find((i) => i.value === value) ?? INSTRUMENTS[0]
-}
 
 export const INTERVALS: readonly PoolItem[] = [
   { short: 'm2', long: 'Minor 2nd', offsets: [0, 1] },

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  INSTRUMENTS,
   INTERVALS,
   PRESETS,
   activePreset,
@@ -66,11 +65,8 @@ describe('pool and presets', () => {
     expect(activePreset([3, 7])).toBeNull()
   })
 
-  it('I23: keeps the instrument out of bucket routing — timbre is not a separate skill', () => {
+  it('routes and labels a melodic interval run', () => {
     expect(bucketFor('melodic', 'intervals')).toBe('melodic')
-    const piano: Config = { ...DEFAULT_CONFIG, instrument: 'piano', intervals: [3, 7] }
-    const guitar: Config = { ...DEFAULT_CONFIG, instrument: 'guitar', intervals: [3, 7] }
-    expect(poolFor(piano).map((p) => p.short)).toEqual(poolFor(guitar).map((p) => p.short))
     expect(runLabel({ mode: 'melodic', direction: 'asc', content: 'intervals' })).toBe(
       'Melodic, ascending',
     )

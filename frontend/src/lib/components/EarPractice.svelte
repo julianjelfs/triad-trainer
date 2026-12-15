@@ -6,7 +6,6 @@
    * stays on this device, apart from the teacher's.
    */
   import {
-    INSTRUMENTS,
     INTERVALS,
     PRESETS,
     TRIADS,
@@ -22,7 +21,9 @@
   import { appendSession, confusions, correctCount, mergeStats, runRows } from '../ear/stats';
   import { load, save } from '../ear/storage';
   import type { Answer, Config, Direction, Question, RunLength } from '../ear/types';
-  import { play } from '../notes';
+  import { chosenInstrument, play } from '../notes';
+  import { trainer } from '../state/trainer.svelte';
+  import type { CompInstrument } from '../types';
   import ToggleGroup from './ToggleGroup.svelte';
   import { onDestroy } from 'svelte';
 
@@ -51,6 +52,12 @@
   let pool = $derived(poolFor(cfg));
   let preset = $derived(activePreset(cfg.intervals));
 
+  /** One sound for every exercise, kept with the other settings. */
+  const SOUNDS: { value: CompInstrument; label: string }[] = [
+    { value: 'guitar', label: 'Guitar' },
+    { value: 'piano', label: 'Piano' }
+  ];
+
   function patch(change: Partial<Config>) {
     cfg = { ...cfg, ...change };
     save({ stats, sessions, last: saved.last, cfg });
@@ -75,7 +82,7 @@
     const sounds = melodic
       ? q.notes.map((note, i) => ({ notes: [note], after: i ? NOTE_GAP_S : 0, duration: 1.8 }))
       : [{ notes: q.notes, after: 0, duration: 2.6 }];
-    void play(sounds, cfg.instrument).catch(() => (error = 'Could not load the samples.'));
+    void play(sounds).catch(() => (error = 'Could not load the samples.'));
   }
 
   function nextQuestion() {
@@ -96,7 +103,7 @@
     error = '';
     loading = true;
     try {
-      await play([], cfg.instrument);
+      await play([]);
     } catch {
       loading = false;
       error = 'Could not load the samples. They download the first time, so check the connection.';
@@ -197,9 +204,9 @@
     />
     <ToggleGroup
       title="Sound"
-      options={INSTRUMENTS.map((i) => ({ value: i.value, label: i.label }))}
-      selected={[cfg.instrument]}
-      onToggle={(instrument) => patch({ instrument })}
+      options={SOUNDS}
+      selected={[chosenInstrument()]}
+      onToggle={(comp_instrument) => trainer.set({ comp_instrument })}
     />
 
     <div class="go">

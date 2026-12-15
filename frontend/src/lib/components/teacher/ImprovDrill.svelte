@@ -8,6 +8,7 @@
   import { chordShapes } from '../../music';
   import { windowTones } from '../../teacher/neck';
   import { mic, openMic } from '../../pitch/mic';
+  import { chosenInstrument } from '../../notes';
   import { Comper } from '../../state/comper.svelte';
   import { CHECKLIST, type Lesson } from '../../teacher/curriculum';
   import Fretboard from '../Fretboard.svelte';
@@ -39,7 +40,7 @@
   let extras = $derived(windowTones(chord, lesson.window));
 
   onMount(async () => {
-    void comper.start({ chords: lesson.chords, bpm: lesson.bpm, instrument: 'piano' });
+    void comper.start({ chords: lesson.chords, bpm: lesson.bpm, instrument: chosenInstrument() });
     recording = await openMic();
     if (recording && phase === 'playing') mic.record(keepSeconds);
   });

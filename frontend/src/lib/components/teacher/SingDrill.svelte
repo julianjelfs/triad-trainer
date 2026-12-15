@@ -6,7 +6,7 @@
    * without one, you sing, hear the answer, and say how you did.
    */
   import type { KeyChord } from '../../harmony';
-  import { play } from '../../notes';
+  import { play, stopAll } from '../../notes';
   import { judgeSung, LISTEN_MS, type TimedReading, type Verdict } from '../../pitch/judge';
   import { mic, openMic, QUIET_LEVEL } from '../../pitch/mic';
   import { noteWithOctave } from '../../pitch/yin';
@@ -22,7 +22,7 @@
   import PitchMeter from './PitchMeter.svelte';
   import { teacherLog } from '../../teacher/log.svelte';
   import type { VoiceRange } from '../../teacher/types';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
 
   interface Props {
     chords: KeyChord[];
@@ -35,6 +35,8 @@
     meter?: boolean;
     limit?: number;
     shouldStop?: () => boolean;
+    /** The lesson is paused: stop listening, and ask again when it carries on. */
+    paused?: boolean;
     onFinish: (result: { asked: number; correct: number }) => void;
   }
 
@@ -47,6 +49,7 @@
     meter = true,
     limit,
     shouldStop = () => false,
+    paused = false,
     onFinish
   }: Props = $props();
 
@@ -88,7 +91,10 @@
 
   function later(fn: () => void, ms: number) {
     if (pending) clearTimeout(pending);
-    pending = setTimeout(fn, ms);
+    pending = setTimeout(() => {
+      pending = null;
+      fn();
+    }, ms);
   }
 
   async function prompt(q: ChordToneQuestion) {
@@ -98,6 +104,11 @@
       seconds = await play(singPrompt(q));
     } catch {
       seconds = 0;
+    }
+    if (paused) {
+      // Paused while the samples loaded: ask again after.
+      interrupted ??= () => void prompt(q);
+      return;
     }
     // Listening starts once the reference has died away, so the piano is not
     // heard as you. On the echo step the reference is the answer, so this matters.
@@ -209,7 +220,38 @@
     void prompt(question);
   }
 
+  /** What a pause cut short, to pick up again after it. */
+  let interrupted: (() => void) | null = null;
+
+  $effect(() => {
+    if (paused) untrack(hold);
+    else untrack(carryOn);
+  });
+
+  function hold() {
+    if (!question || interrupted) return;
+    if (phase === 'prompting' || phase === 'listening') {
+      stopListening();
+      stopAll(); // the prompt is played again after, so cut this one
+      hearing = null;
+      const q = question;
+      interrupted = () => void prompt(q);
+    } else if (pending) {
+      // A pass or a self-mark waiting to move on.
+      interrupted = next;
+    } else return;
+    if (pending) clearTimeout(pending);
+    pending = null;
+  }
+
+  function carryOn() {
+    const resume = interrupted;
+    interrupted = null;
+    resume?.();
+  }
+
   function onKey(event: KeyboardEvent) {
+    if (paused) return;
     if (event.key !== ' ' || event.target instanceof HTMLInputElement) return;
     event.preventDefault();
     replay();

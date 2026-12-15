@@ -31,6 +31,24 @@ export function audioContext(): AudioContext {
   return (shared ??= new AudioContext());
 }
 
+let held = false;
+
+/**
+ * Pause or restart all sound. Suspending the context freezes its clock, so
+ * notes already scheduled, the backing and the mic recording all stop where
+ * they are and carry on from there.
+ */
+export function holdAudio(on: boolean) {
+  held = on;
+  const ctx = audioContext();
+  void (on ? ctx.suspend() : ctx.resume());
+}
+
+/** Start the context, unless sound is on hold: then what is played waits for it to restart. */
+export async function wakeAudio(ctx: AudioContext = audioContext()) {
+  if (!held) await ctx.resume();
+}
+
 /** A short blip at `time`, higher on the first beat of the bar. */
 export function playClick(ctx: BaseAudioContext, time: number, accented: boolean) {
   const oscillator = ctx.createOscillator();

@@ -39,7 +39,10 @@ from the target.
 
 **Short day** gives ten minutes: sing, ear and a shorter improvisation.
 **Skip** in a lesson moves on to the next part, for when you can't sing
-where you are, say. A skipped part only counts if it had run a minute.
+where you are, say. A skipped part only counts if it had run a minute. **Pause** stops the sound too, backing and recording included,
+and a sing question is asked again when you carry on. The piano or guitar
+choice in settings is one setting for every exercise, teacher and free
+practice alike.
 
 The curriculum has six focuses: triads in C above and below, the minor chords,
 new positions, the keys of G and F, the dominant 7th, then every key. Each has

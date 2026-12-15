@@ -12,6 +12,8 @@
   import { SessionRunner } from '../../teacher/session.svelte';
   import { BUDGETS, SHORT_DAY_MINUTES } from '../../teacher/types';
   import { noteWithOctave } from '../../pitch/yin';
+  import { chosenInstrument } from '../../notes';
+  import { trainer } from '../../state/trainer.svelte';
   import { tonicName } from '../../harmony';
   import { STRING_SETS } from '../../music';
   import SettingsPanel from '../SettingsPanel.svelte';
@@ -157,13 +159,22 @@
     {/if}
 
     <SettingsPanel
-      summary={`${setup.minutes} min a day · voice ${noteWithOctave(setup.voice.low)}–${noteWithOctave(setup.voice.high)}`}
+      summary={`${setup.minutes} min a day · ${chosenInstrument()} · voice ${noteWithOctave(setup.voice.low)}–${noteWithOctave(setup.voice.high)}`}
     >
       <ToggleGroup
         title="Minutes a day"
         options={BUDGETS.map((m) => ({ value: m, label: `${m}` }))}
         selected={[setup.minutes]}
         onToggle={setMinutes}
+      />
+      <ToggleGroup
+        title="Sound"
+        options={[
+          { value: 'piano', label: 'Piano' },
+          { value: 'guitar', label: 'Guitar' }
+        ]}
+        selected={[chosenInstrument()]}
+        onToggle={(comp_instrument) => trainer.set({ comp_instrument })}
       />
       <div class="voice">
         <span>Voice range {noteWithOctave(setup.voice.low)}–{noteWithOctave(setup.voice.high)}</span>

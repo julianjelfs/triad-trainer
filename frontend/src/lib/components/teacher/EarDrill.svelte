@@ -19,7 +19,7 @@
   import { EAR_RUNGS, answersOn, type EarRung } from '../../teacher/ladder';
   import { teacherLog } from '../../teacher/log.svelte';
   import type { Fn } from '../../teacher/types';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
 
   interface Props {
     chords: KeyChord[];
@@ -31,10 +31,12 @@
     limit?: number;
     /** Checked after each answer: the session clock has run out. */
     shouldStop?: () => boolean;
+    /** The lesson is paused: hold off moving on, and play the question again after. */
+    paused?: boolean;
     onFinish: (result: { asked: number; correct: number }) => void;
   }
 
-  let { chords, focus, stats, rung, limit, shouldStop = () => false, onFinish }: Props = $props();
+  let { chords, focus, stats, rung, limit, shouldStop = () => false, paused = false, onFinish }: Props = $props();
 
   let current = $derived(rung ?? EAR_RUNGS[teacherLog.progress.climbs.listen.rung]);
   /** The rung the question on screen was asked on. */
@@ -82,6 +84,7 @@
   }
 
   function next() {
+    advance = null;
     if (done) return;
     if ((limit !== undefined && asked >= limit) || (limit === undefined && shouldStop())) {
       done = true;
@@ -110,7 +113,30 @@
     else void sound(question);
   }
 
+  /** Paused while waiting to move on: move on after the pause instead. */
+  let heldNext = false;
+
+  $effect(() => {
+    if (paused) untrack(hold);
+    else untrack(carryOn);
+  });
+
+  function hold() {
+    if (!advance) return;
+    clearTimeout(advance);
+    advance = null;
+    heldNext = true;
+  }
+
+  function carryOn() {
+    if (heldNext) {
+      heldNext = false;
+      next();
+    }
+  }
+
   function onKey(event: KeyboardEvent) {
+    if (paused) return;
     const fn = FNS.find((f) => FN_NUMBER[f] === event.key);
     if (fn && options.includes(fn)) answer(fn);
     else if (event.key === ' ' && question) {

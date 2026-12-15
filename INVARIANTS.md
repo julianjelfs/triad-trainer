@@ -19,4 +19,4 @@ What teacher mode must keep true, and the check that fails if it breaks. The pla
 | 13 | The sing prompt plays only the reference before you sing, never the note you are asked to sing (except on the echo step, where they are the same note). | `teacher.test.ts` "I13" |
 | 14 | Skipping a block during a lesson records nothing for it unless it had already run a minute, so a skipped part never makes a practice day. | `session.svelte.test.ts` "I14" |
 
-The All Ears tests under `frontend/src/lib/ear/` keep their own numbering (I1 to I23) from that repo.
+The All Ears tests under `frontend/src/lib/ear/` keep their own numbering (I1 to I22) from that repo. Its I23 (the instrument is not part of what is tested) went when the sound became one shared setting outside the ear config.

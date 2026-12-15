@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdAudio } from '../../audio';
   import { teacherLog } from '../../teacher/log.svelte';
   import { BLOCK_TITLES } from '../../teacher/planner';
   import type { SessionRunner } from '../../teacher/session.svelte';
@@ -31,6 +32,15 @@
     if (block?.kind === 'position' && runner.timeUp) untrack(() => void runner.next());
   });
 
+  // Pausing the lesson pauses its sound: prompts, backing and recording.
+  $effect(() => holdAudio(runner.paused));
+
+  /** Skip or End from a pause: let the sound go again first. */
+  function unpaused(action: () => void) {
+    if (runner.paused) runner.resume();
+    action();
+  }
+
   function clock(seconds: number): string {
     const s = Math.ceil(seconds);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -42,7 +52,10 @@
   }
 
   onMount(() => runner.start());
-  onDestroy(() => runner.dispose());
+  onDestroy(() => {
+    runner.dispose();
+    holdAudio(false);
+  });
 </script>
 
 {#if runner.finished}
@@ -78,8 +91,8 @@
       {:else}
         <button type="button" class="pill" onclick={() => runner.pause()}>Pause</button>
       {/if}
-      <button type="button" class="pill" onclick={() => runner.skip()}>Skip</button>
-      <button type="button" class="pill" onclick={() => runner.end()}>End</button>
+      <button type="button" class="pill" onclick={() => unpaused(() => runner.skip())}>Skip</button>
+      <button type="button" class="pill" onclick={() => unpaused(() => runner.end())}>End</button>
     </div>
     <div class="meter" aria-hidden="true">
       <span style="transform: scaleX({Math.min(1, elapsed)})"></span>
@@ -94,6 +107,7 @@
           focus={lesson.focus.id}
           voice={progress.setup!.voice}
           stats={singStats}
+          paused={runner.paused}
           shouldStop={() => runner.timeUp}
           onFinish={() => runner.next()}
         />
@@ -102,6 +116,7 @@
           chords={lesson.earChords}
           focus={lesson.focus.id}
           stats={listenStats}
+          paused={runner.paused}
           shouldStop={() => runner.timeUp}
           onFinish={() => runner.next()}
         />

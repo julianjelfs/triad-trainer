@@ -5,7 +5,7 @@
  * It records the mic only, never the page's own sound, so the backing is not
  * in the take unless it leaks from speakers into the mic. Headphones keep it out.
  */
-import { audioContext } from '../audio';
+import { audioContext, wakeAudio } from '../audio';
 import { detectPitch, hzToMidi } from './yin';
 
 const FRAME = 2048;
@@ -31,7 +31,7 @@ export class Mic {
   async start(): Promise<void> {
     if (this.#stream) return;
     const ctx = audioContext();
-    await ctx.resume();
+    await wakeAudio(ctx);
     // Echo cancellation and noise suppression bend pitch, so both go.
     this.#stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }

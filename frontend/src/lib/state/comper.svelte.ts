@@ -9,6 +9,7 @@
  */
 import {
   audioContext,
+  wakeAudio,
   loadInstrument,
   playClick,
   type BackingInstrument
@@ -40,8 +41,16 @@ export interface ComperAudio {
   click(time: number, accented: boolean): void;
 }
 
+/** The page's audio clock, started only when sound is not on hold (a paused lesson). */
+const sharedContext = {
+  get currentTime() {
+    return audioContext().currentTime;
+  },
+  resume: () => wakeAudio()
+};
+
 const browserAudio: ComperAudio = {
-  context: audioContext,
+  context: () => sharedContext,
   load: (kind) => loadInstrument(audioContext(), kind),
   click: (time, accented) => playClick(audioContext(), time, accented)
 };
