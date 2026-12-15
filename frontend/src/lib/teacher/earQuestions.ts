@@ -27,8 +27,6 @@ export interface ChordToneQuestion {
 
 export type ToneStats = Record<string, { asked: number; correct: number }>;
 
-/** Where the listening drill puts notes: C3 to C5, round the middle of the guitar. */
-export const LISTEN_RANGE: VoiceRange = { low: 48, high: 72 };
 
 export const FN_NUMBER: Record<Fn, string> = { root: '1', third: '3', fifth: '5', seventh: '7' };
 export const FN_NAME: Record<Fn, string> = {
@@ -141,4 +139,101 @@ function echoQuestion(chords: KeyChord[], range: VoiceRange, rng: Rng): ChordTon
  */
 export function singPrompt(q: ChordToneQuestion): { notes: number[]; after: number; duration: number }[] {
   return [{ notes: [q.ref], after: 0, duration: 1.2 }];
+}
+
+/*
+ * The ear drill: a chord, then one note. Name which tone of the chord the note
+ * is. There is no second reference note: the answer depends only on the
+ * chord, so a reference would only get in the way.
+ *
+ * The chord sounds in root position from `chordRoot`, and the note falls in a
+ * band relative to that root. Above the chord is the easy case; below it is
+ * the inversion case (an E under a C chord is still its 3rd, whatever the
+ * interval from the root); `high` is the octave above that, so octave jumps
+ * come in only at the top of the ladder.
+ */
+
+export type Band = 'above' | 'below' | 'high';
+
+export interface EarQuestion {
+  chord: KeyChord;
+  targetFn: Fn;
+  band: Band;
+  /** MIDI notes. */
+  chordNotes: number[];
+  target: number;
+  /** Stats key: which tone, where, e.g. "third-below". */
+  key: string;
+}
+
+/** The chord's root as played: C3 to B3, under the guitar's middle. */
+export function chordRoot(chord: KeyChord): number {
+  return 48 + chord.root_pc;
+}
+
+/** Semitones from the root up to a tone, inside one octave. */
+function above(chord: KeyChord, fn: Fn): number {
+  return (pcOf(chord, fn) - chord.root_pc + 12) % 12;
+}
+
+/** The chord in root position, close voiced, from its root. */
+export function earChordNotes(chord: KeyChord): number[] {
+  const root = chordRoot(chord);
+  return fnsOf(chord).map((fn) => root + above(chord, fn));
+}
+
+/** Where a tone falls in a band: above is (root, root + 12], below is [root - 12, root), high is the octave over above. */
+export function placeInBand(chord: KeyChord, fn: Fn, band: Band): number {
+  const root = chordRoot(chord);
+  if (band === 'below') return root + above(chord, fn) - 12;
+  // Above the chord, so the root is its octave, not the bass note again.
+  const up = above(chord, fn) || 12;
+  return band === 'above' ? root + up : root + up + 12;
+}
+
+/** Every ear question the chords allow in the given bands. */
+export function earQuestions(chords: KeyChord[], bands: Band[], roots: boolean): EarQuestion[] {
+  const out: EarQuestion[] = [];
+  for (const chord of chords) {
+    for (const targetFn of fnsOf(chord)) {
+      if (targetFn === 'root' && !roots) continue;
+      for (const band of bands) {
+        out.push({
+          chord,
+          targetFn,
+          band,
+          chordNotes: earChordNotes(chord),
+          target: placeInBand(chord, targetFn, band),
+          key: `${targetFn}-${band}`
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** One ear question, weighted toward the tone-and-band pairs you miss. */
+export function makeEarQuestion(opts: {
+  chords: KeyChord[];
+  stats: ToneStats;
+  bands: Band[];
+  roots: boolean;
+  rng?: Rng;
+}): EarQuestion {
+  const rng = opts.rng ?? Math.random;
+  const all = earQuestions(opts.chords, opts.bands, opts.roots);
+  if (!all.length) throw new Error('No ear question for these chords');
+  const keys = [...new Set(all.map((q) => q.key))];
+  const weights = keys.map((key) => weight(opts.stats[key]));
+  let r = rng() * weights.reduce((a, b) => a + b, 0);
+  let key = keys[keys.length - 1];
+  for (let i = 0; i < keys.length; i++) {
+    r -= weights[i];
+    if (r <= 0) {
+      key = keys[i];
+      break;
+    }
+  }
+  const group = all.filter((q) => q.key === key);
+  return group[Math.floor(rng() * group.length)];
 }

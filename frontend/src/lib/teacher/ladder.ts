@@ -4,19 +4,30 @@
  * reference. Each step narrows which questions can come up; the top step is
  * the focus's whole goal, and the exit test is set there.
  *
+ * The two ladders measure different things. Singing goes from a note you
+ * hear to another tone of its chord, so the starting note and the direction
+ * matter. The ear drill names one note against a chord, so what matters is
+ * where the note falls: above the chord, below it, or further off.
+ *
  * You move up a step after STEP_UP of your last WINDOW answers on it are
  * right, and back down one after STEP_DOWN or fewer. Each focus keeps its own
  * ladder, worked out from the answer events like everything else, so it
  * survives reloads and agrees across devices. Later focuses skip the echo.
  */
-import { fnsOf, type ChordToneQuestion } from './earQuestions';
+import type { KeyChord } from '../harmony';
+import { fnsOf, type Band, type ChordToneQuestion } from './earQuestions';
 import type { AnswerEvent, Direction, Fn } from './types';
 
-export interface Rung {
+/** What every step has. */
+export interface Step {
   /** Stored on each answer, so the ladder can be rebuilt from the log. */
   id: string;
   /** What you are working on, shown above the drill. */
   goal: string;
+}
+
+/** A step of the sing ladder: from which tone, which way. */
+export interface Rung extends Step {
   /** Which tone the reference is. */
   from: 'root' | 'any';
   directions: Direction[];
@@ -37,12 +48,21 @@ export const SING_RUNGS: Rung[] = [
   { id: 'mixed', goal: 'Any tone, either way.', from: 'any', directions: ['up', 'down'] }
 ];
 
-export const EAR_RUNGS: Rung[] = [
-  { id: 'root-up', goal: 'From the root, up to the 3rd or 5th.', from: 'root', directions: ['up'] },
-  { id: 'any-up', goal: 'From any chord tone, up to another.', from: 'any', directions: ['up'] },
-  { id: 'root-down', goal: 'From the root, down to the 5th or 3rd.', from: 'root', directions: ['down'] },
-  { id: 'any-down', goal: 'From any chord tone, down to another.', from: 'any', directions: ['down'] },
-  { id: 'mixed', goal: 'Any tone, either way, octaves too.', from: 'any', directions: ['up', 'down'], octaves: true }
+/** A step of the ear ladder: where the note falls against the chord, and whether the root can be the answer. */
+export interface EarRung extends Step {
+  bands: Band[];
+  roots: boolean;
+}
+
+/**
+ * Notes above the chord first, then below it (the inversion case, harder to
+ * hear), then anywhere over two octaves, octave jumps included.
+ */
+export const EAR_RUNGS: EarRung[] = [
+  { id: 'ear-above-3-5', goal: 'A note above the chord: the 3rd or the 5th?', bands: ['above'], roots: false },
+  { id: 'ear-above', goal: 'A note above the chord: which tone is it?', bands: ['above'], roots: true },
+  { id: 'ear-below', goal: 'A note below the chord: which tone is it?', bands: ['below'], roots: true },
+  { id: 'ear-anywhere', goal: 'A note anywhere, two octaves round the chord.', bands: ['below', 'above', 'high'], roots: true }
 ];
 
 export const WINDOW = 8;
@@ -51,7 +71,7 @@ export const STEP_DOWN = 3;
 
 export type Mode = AnswerEvent['mode'];
 
-export function rungsFor(mode: Mode): Rung[] {
+export function rungsFor(mode: Mode): Step[] {
   return mode === 'sing' ? SING_RUNGS : EAR_RUNGS;
 }
 
@@ -95,8 +115,8 @@ export function onRung(q: ChordToneQuestion, rung: Rung): boolean {
   return true;
 }
 
-/** The answers a rung leaves open for a question, for the ear drill's buttons. */
-export function answersOn(rung: Rung, q: Pick<ChordToneQuestion, 'chord' | 'refFn'>): Fn[] {
-  const fns = fnsOf(q.chord);
-  return rung.octaves ? fns : fns.filter((fn) => fn !== q.refFn);
+/** The answers an ear step leaves open for a chord, for the drill's buttons. */
+export function answersOn(rung: EarRung, chord: KeyChord): Fn[] {
+  const fns = fnsOf(chord);
+  return rung.roots ? fns : fns.filter((fn) => fn !== 'root');
 }

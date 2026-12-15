@@ -18,8 +18,10 @@ blocks, timed to your budget:
   It smooths out vibrato and the odd dropped frame. If it can't hear you it
   says whether the mic heard nothing or heard no steady note, and doesn't
   count it. No mic means you mark yourself.
-- **Chord tones by ear.** A chord, a tone of it, then another tone above or
-  below. Name the second one. Your weakest directions come up more often.
+- **Chord tones by ear.** A chord, then one note. Name which tone of the
+  chord it is. An E below a C chord is still the 3rd, so the drill asks for
+  the tone, not the interval. (Naming the interval, "a minor 6th down", is
+  the Free practice Ear tab.) What you miss most comes up more often.
 - **One position.** Today's chords inside a five-fret window, every chord
   tone on all six strings, with arpeggio orders to sing and play.
 - **Chord-tone improvisation.** Backing plays, one rule for the day ("start
@@ -28,7 +30,9 @@ blocks, timed to your budget:
 
 Singing and ear work climb a ladder. Singing starts with echoing a note
 back, then root up to the 3rd or 5th, and works up to any tone in either
-direction. Seven right out of the last eight moves you
+direction. The ear drill starts with a note above the chord that is the 3rd
+or the 5th, then adds the root, then puts the note below the chord, and
+ends with notes anywhere across two octaves. Seven right out of the last eight moves you
 up a step; three or fewer moves you back one. Today shows where both ladders
 stand. While you sing, a tuner shows the note it hears and how far you are
 from the target.

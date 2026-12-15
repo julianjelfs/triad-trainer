@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { chordShapes, shapesInWindow } from '../music';
 import { EXIT, FOCUSES, lessonFor } from './curriculum';
 import {
-  LISTEN_RANGE,
+  chordRoot,
+  earChordNotes,
+  earQuestions,
   makeChordToneQuestion,
+  makeEarQuestion,
   pcOf,
   placements,
   singPrompt
 } from './earQuestions';
-import { EAR_RUNGS, SING_RUNGS, WINDOW, rungsFor, type Mode } from './ladder';
+import { EAR_RUNGS, SING_RUNGS, WINDOW, answersOn, rungsFor, type Mode } from './ladder';
 import { planSession } from './planner';
 import { deriveProgress } from './progress';
 import { BUDGETS, type TeacherEvent } from './types';
@@ -110,10 +113,10 @@ describe('unlocking the next focus', () => {
 });
 
 describe('the ladder', () => {
-  it('I12: day one asks the easiest thing: echo a note, and hear root up', () => {
+  it('I12: day one asks the easiest thing: echo a note, and hear the 3rd or 5th above a chord', () => {
     const progress = deriveProgress([], '2026-12-01');
     expect(SING_RUNGS[progress.climbs.sing.rung].echo).toBe(true);
-    expect(EAR_RUNGS[progress.climbs.listen.rung]).toMatchObject({ from: 'root', directions: ['up'] });
+    expect(EAR_RUNGS[progress.climbs.listen.rung]).toMatchObject({ bands: ['above'], roots: false });
   });
 
   it('I12: the exit test waits for both ladders to reach the top, whatever the days', () => {
@@ -153,11 +156,22 @@ describe('the ladder', () => {
     }
   });
 
-  it('every question asked on a rung is one that rung allows', () => {
+  it('every ear question asked on a step is one that step allows, and its answer is a button', () => {
     const lesson = lessonFor(FOCUSES[4], 8);
-    for (const rung of [...SING_RUNGS, ...EAR_RUNGS]) {
+    for (const rung of EAR_RUNGS) {
       for (let i = 0; i < 60; i++) {
-        const q = makeChordToneQuestion({ chords: lesson.earChords, range: LISTEN_RANGE, stats: {}, rung });
+        const q = makeEarQuestion({ chords: lesson.earChords, stats: {}, bands: rung.bands, roots: rung.roots });
+        expect(rung.bands).toContain(q.band);
+        expect(answersOn(rung, q.chord)).toContain(q.targetFn);
+      }
+    }
+  });
+
+  it('every sing question asked on a rung is one that rung allows', () => {
+    const lesson = lessonFor(FOCUSES[4], 8);
+    for (const rung of SING_RUNGS) {
+      for (let i = 0; i < 60; i++) {
+        const q = makeChordToneQuestion({ chords: lesson.earChords, range: { low: 43, high: 64 }, stats: {}, rung });
         if (rung.echo) {
           expect(q.target).toBe(q.ref);
           continue;
@@ -198,15 +212,25 @@ describe('chord-tone questions', () => {
   const lesson = lessonFor(FOCUSES[4], 6); // includes a V7, so 7ths are in play
   const voice = { low: 48, high: 64 };
 
-  it('I3: the target is the tone it names, on the side it says', () => {
-    for (const range of [LISTEN_RANGE, voice]) {
-      for (const q of placements(lesson.earChords, range)) {
-        expect(q.target % 12).toBe(pcOf(q.chord, q.targetFn));
-        expect(q.ref % 12).toBe(pcOf(q.chord, q.refFn));
-        if (q.direction === 'up') expect(q.target).toBeGreaterThan(q.ref);
-        else expect(q.target).toBeLessThan(q.ref);
-        expect(Math.abs(q.target - q.ref)).toBeLessThanOrEqual(12);
-      }
+  it('I3: an ear question plays the chord it names, then the tone it names, where it says', () => {
+    for (const q of earQuestions(lesson.earChords, ['below', 'above', 'high'], true)) {
+      const root = chordRoot(q.chord);
+      expect(q.chordNotes).toEqual(earChordNotes(q.chord));
+      expect(q.chordNotes[0]).toBe(root);
+      expect(q.target % 12).toBe(pcOf(q.chord, q.targetFn));
+      const [low, high] = { below: [root - 12, root - 1], above: [root + 1, root + 12], high: [root + 13, root + 24] }[q.band];
+      expect(q.target, q.key).toBeGreaterThanOrEqual(low);
+      expect(q.target, q.key).toBeLessThanOrEqual(high);
+    }
+  });
+
+  it('I3: sing questions sing the tone they name, on the side they say', () => {
+    for (const q of placements(lesson.earChords, voice)) {
+      expect(q.target % 12).toBe(pcOf(q.chord, q.targetFn));
+      expect(q.ref % 12).toBe(pcOf(q.chord, q.refFn));
+      if (q.direction === 'up') expect(q.target).toBeGreaterThan(q.ref);
+      else expect(q.target).toBeLessThan(q.ref);
+      expect(Math.abs(q.target - q.ref)).toBeLessThanOrEqual(12);
     }
   });
 
@@ -232,14 +256,14 @@ describe('chord-tone questions', () => {
 
   it('comes back to what you miss more often', () => {
     const chords = lessonFor(FOCUSES[0], 1).earChords;
-    const stats = { 'third-down': { asked: 20, correct: 0 } };
+    const stats = { 'third-below': { asked: 20, correct: 0 } };
     let r = 0;
     const rng = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
     const counts: Record<string, number> = {};
     for (let i = 0; i < 2000; i++) {
-      const q = makeChordToneQuestion({ chords, range: LISTEN_RANGE, stats, rng });
+      const q = makeEarQuestion({ chords, stats, bands: ['above', 'below'], roots: true, rng });
       counts[q.key] = (counts[q.key] ?? 0) + 1;
     }
-    expect(counts['third-down']).toBeGreaterThan(counts['third-up'] * 1.8);
+    expect(counts['third-below']).toBeGreaterThan(counts['third-above'] * 1.8);
   });
 });
