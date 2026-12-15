@@ -7,6 +7,7 @@
    */
   import { EXIT, lessonFor } from '../../teacher/curriculum';
   import { FN_NAME } from '../../teacher/earQuestions';
+  import { EAR_RUNGS, SING_RUNGS } from '../../teacher/ladder';
   import { teacherLog } from '../../teacher/log.svelte';
   import { exitPassed } from '../../teacher/progress';
   import EarDrill from './EarDrill.svelte';
@@ -79,7 +80,7 @@
     <p>{focus.goal}</p>
     <ol class="parts">
       <li><b>{EXIT.earQuestions} chord tones by ear.</b> Get {Math.round(EXIT.earPass * 100)}% right.</li>
-      <li><b>{EXIT.singQuestions} to sing.</b> All of them, in tune and in the right octave.</li>
+      <li><b>{EXIT.singQuestions} to sing.</b> All of them in tune. Any octave counts.</li>
       <li>
         <b>{EXIT.takeSeconds / 60} minutes of improvisation</b> over {lesson.chords
           .map((c) => c.name)
@@ -93,6 +94,7 @@
     chords={lesson.earChords}
     focus={focus.id}
     stats={listenStats}
+    rung={EAR_RUNGS[EAR_RUNGS.length - 1]}
     limit={EXIT.earQuestions}
     onFinish={(result) => {
       ear = result;
@@ -105,6 +107,8 @@
     focus={focus.id}
     voice={progress.setup!.voice}
     stats={singStats}
+    rung={SING_RUNGS[SING_RUNGS.length - 1]}
+    meter={false}
     limit={EXIT.singQuestions}
     onFinish={(result) => {
       sing = result;
@@ -163,11 +167,10 @@
 
   .headline {
     margin: 0;
-    font-size: clamp(48px, 6vw, 72px);
-    font-weight: 800;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 700;
     line-height: 0.9;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
   }
 
   .intro p {

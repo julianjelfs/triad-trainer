@@ -12,10 +12,11 @@ The first time, it asks how many minutes a day you have and checks your
 singing range. After that it makes every choice. Each day is up to four
 blocks, timed to your budget:
 
-- **Sing first.** It plays a chord tone and you sing another one above or
-  below it. The mic judges the note: hold it for 400 ms within half a semitone,
-  in the right octave. If it can't hear you it says so and doesn't count it.
-  No mic means you mark yourself.
+- **Sing first.** It plays a chord tone and you sing another one. The mic
+  judges the note: hold it for 400 ms within half a semitone, in any octave.
+  It smooths out vibrato and the odd dropped frame. If it can't hear you it
+  says whether the mic heard nothing or heard no steady note, and doesn't
+  count it. No mic means you mark yourself.
 - **Chord tones by ear.** A chord, a tone of it, then another tone above or
   below. Name the second one. Your weakest directions come up more often.
 - **One position.** Today's chords inside a five-fret window, every chord
@@ -24,13 +25,21 @@ blocks, timed to your budget:
   every phrase on the 3rd"), the mic records the last minute. Then you listen
   back and tick what you heard.
 
+Singing and ear work climb a ladder. Singing starts with echoing a note
+back, then root up to the 3rd or 5th with the way played first, and works up
+to any tone in either direction. Seven right out of the last eight moves you
+up a step; three or fewer moves you back one. Today shows where both ladders
+stand. While you sing, a tuner shows the note it hears and how far you are
+from the target.
+
 **Short day** gives ten minutes: sing, ear and a shorter improvisation.
 
 The curriculum has six focuses: triads in C above and below, the minor chords,
 new positions, the keys of G and F, the dominant 7th, then every key. Each has
 a minimum number of practice days. After those, the next session is its exit
 test: 30 ear questions at 85% or better, 5 sung notes all right, and two
-recorded minutes with every box ticked. Pass and the next focus opens. Fail
+recorded minutes with every box ticked. The test only comes due once you've done the days and reached the top of
+both ladders. Pass and the next focus opens. Fail
 and it comes back after another day of practice. Come back after four days
 away and it eases off a stage.
 

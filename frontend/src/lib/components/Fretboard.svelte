@@ -411,7 +411,7 @@
 
   .note-name {
     pointer-events: none;
-    font-weight: 800;
+    font-weight: 700;
     text-anchor: middle;
     dominant-baseline: central;
   }

@@ -27,7 +27,7 @@
   --inlay: #efe4cf;
   --band: #f3e8d3;
 
-  --font: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font: 'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 16px;
   --radius-tile: 18px;
@@ -54,7 +54,6 @@ body {
   font-family: var(--font);
   font-size: 15px;
   line-height: 1.5;
-  font-variation-settings: 'opsz' 14;
   -webkit-font-smoothing: antialiased;
 }
 

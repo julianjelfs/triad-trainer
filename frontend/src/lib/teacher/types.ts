@@ -49,6 +49,8 @@ export interface AnswerEvent extends EventBase {
   mode: 'listen' | 'sing';
   /** Stats key: which tone, which way. */
   key: string;
+  /** The ladder rung it was asked on. Older events have none. */
+  rung?: string;
   ok: boolean;
 }
 

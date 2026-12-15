@@ -131,7 +131,7 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-weight: 800;
+    font-weight: 700;
     font-size: 18px;
     letter-spacing: -0.01em;
   }

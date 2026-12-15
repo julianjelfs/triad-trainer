@@ -8,6 +8,7 @@
   import { teacherLog } from '../../teacher/log.svelte';
   import { BLOCK_TITLES, planSession } from '../../teacher/planner';
   import { todaysDay } from '../../teacher/progress';
+  import { EAR_RUNGS, SING_RUNGS } from '../../teacher/ladder';
   import { SessionRunner } from '../../teacher/session.svelte';
   import { BUDGETS, SHORT_DAY_MINUTES } from '../../teacher/types';
   import { noteWithOctave } from '../../pitch/yin';
@@ -72,6 +73,15 @@
     </p>
     <h1 class="headline">{progress.focus.title}</h1>
     <p class="goal">{progress.focus.goal}</p>
+    {#if !progress.finished}
+      <p class="ladders">
+        Singing: step {progress.climbs.sing.rung + 1} of {SING_RUNGS.length}, {SING_RUNGS[progress.climbs.sing.rung].goal.toLowerCase()}
+        <br />
+        Ear: step {progress.climbs.listen.rung + 1} of {EAR_RUNGS.length}, {EAR_RUNGS[progress.climbs.listen.rung].goal.toLowerCase()}
+        <br />
+        The exit test comes once you've done the days and reached the top of both.
+      </p>
+    {/if}
 
     {#if progress.exitDue}
       <div class="plan exit">
@@ -182,11 +192,17 @@
 
   .headline {
     margin: 0;
-    font-size: clamp(44px, 6.5vw, 76px);
-    font-weight: 800;
+    font-size: clamp(34px, 4.5vw, 52px);
+    font-weight: 700;
     line-height: 0.9;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
+  }
+
+  .ladders {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-soft);
   }
 
   .goal {
@@ -242,7 +258,7 @@
   .blocks li.main {
     background: var(--ink);
     color: var(--paper);
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .rule {
@@ -266,7 +282,7 @@
   .takes h2 {
     margin: 12px 0 8px;
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .takes ul {

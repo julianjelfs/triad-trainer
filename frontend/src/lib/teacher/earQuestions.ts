@@ -10,6 +10,7 @@
  */
 import type { KeyChord } from '../harmony';
 import { weight, type Rng } from '../ear/questions';
+import { onRung, type Rung } from './ladder';
 import type { Direction, Fn, VoiceRange } from './types';
 
 export interface ChordToneQuestion {
@@ -92,10 +93,13 @@ export function makeChordToneQuestion(opts: {
   chords: KeyChord[];
   range: VoiceRange;
   stats: ToneStats;
+  /** Only questions on this rung of the ladder. Without one, anything goes. */
+  rung?: Rung;
   rng?: Rng;
 }): ChordToneQuestion {
   const rng = opts.rng ?? Math.random;
-  const all = placements(opts.chords, opts.range);
+  if (opts.rung?.echo) return echoQuestion(opts.chords, opts.range, rng);
+  const all = placements(opts.chords, opts.range).filter((q) => !opts.rung || onRung(q, opts.rung));
   if (!all.length) throw new Error('No chord-tone question fits this range');
 
   const byKey = new Map<string, ChordToneQuestion[]>();
@@ -115,4 +119,17 @@ export function makeChordToneQuestion(opts: {
 
   const group = byKey.get(key)!;
   return group[Math.floor(rng() * group.length)];
+}
+
+/** Echo: the reference is the answer. A chord's root, somewhere in the range. */
+function echoQuestion(chords: KeyChord[], range: VoiceRange, rng: Rng): ChordToneQuestion {
+  const options: ChordToneQuestion[] = [];
+  for (const chord of chords) {
+    for (let ref = range.low; ref <= range.high; ref++) {
+      if (ref % 12 !== chord.root_pc) continue;
+      options.push({ chord, refFn: 'root', targetFn: 'root', direction: 'up', ref, target: ref, key: 'echo' });
+    }
+  }
+  if (!options.length) throw new Error('No chord-tone question fits this range');
+  return options[Math.floor(rng() * options.length)];
 }

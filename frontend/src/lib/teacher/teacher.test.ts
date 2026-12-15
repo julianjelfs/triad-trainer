@@ -7,6 +7,7 @@ import {
   pcOf,
   placements
 } from './earQuestions';
+import { EAR_RUNGS, SING_RUNGS, WINDOW, rungsFor, type Mode } from './ladder';
 import { planSession } from './planner';
 import { deriveProgress } from './progress';
 import { BUDGETS, type TeacherEvent } from './types';
@@ -39,6 +40,23 @@ function practiceDays(n: number, focus = 'f1'): TeacherEvent[] {
   return Array.from({ length: n }, (_, i) => block(`2026-12-${String(i + 1).padStart(2, '0')}`, focus));
 }
 
+/** Answers that climb both of a focus's ladders to the top, all on one day. */
+function mastered(focus = 'f1', day = '2026-12-01'): TeacherEvent[] {
+  const out: TeacherEvent[] = [];
+  for (const mode of ['sing', 'listen'] as Mode[]) {
+    for (const rung of rungsFor(mode)) {
+      for (let i = 0; i < WINDOW; i++) {
+        out.push(event({ type: 'answer', day, focus, mode, key: 'x', rung: rung.id, ok: true }));
+      }
+    }
+  }
+  return out;
+}
+
+function answers(mode: Mode, rung: string, results: boolean[], focus = 'f1'): TeacherEvent[] {
+  return results.map((ok) => event({ type: 'answer', day: '2026-12-01', focus, mode, key: 'x', rung, ok }));
+}
+
 describe('session planner', () => {
   it('I1: blocks add up to the budget and improvisation is always the longest', () => {
     for (const minutes of [...BUDGETS, 12, 25, 60]) {
@@ -63,7 +81,7 @@ describe('unlocking the next focus', () => {
   });
 
   it('I2: practice days alone never unlock', () => {
-    const progress = deriveProgress(practiceDays(minDays + 5), '2026-12-28');
+    const progress = deriveProgress([...mastered(), ...practiceDays(minDays + 5)], '2026-12-28');
     expect(progress.focusIndex).toBe(0);
     expect(progress.exitDue).toBe(true);
   });
@@ -83,12 +101,66 @@ describe('unlocking the next focus', () => {
   });
 
   it('after a fail, the test comes back only after another practice day', () => {
-    const failed = [...practiceDays(minDays), exit('2026-12-10', 'f1', false)];
+    const failed = [...mastered(), ...practiceDays(minDays), exit('2026-12-10', 'f1', false)];
     expect(deriveProgress(failed, '2026-12-11').exitDue).toBe(false);
     const practisedAgain = [...failed, block('2026-12-11')];
     expect(deriveProgress(practisedAgain, '2026-12-12').exitDue).toBe(true);
   });
 });
+
+describe('the ladder', () => {
+  it('I12: day one asks the easiest thing: echo a note, and hear root up', () => {
+    const progress = deriveProgress([], '2026-12-01');
+    expect(SING_RUNGS[progress.climbs.sing.rung].echo).toBe(true);
+    expect(EAR_RUNGS[progress.climbs.listen.rung]).toMatchObject({ from: 'root', directions: ['up'] });
+  });
+
+  it('I12: the exit test waits for both ladders to reach the top, whatever the days', () => {
+    expect(deriveProgress(practiceDays(minDaysF1() + 3), '2026-12-20').exitDue).toBe(false);
+    const halfway = [...mastered().filter((e) => (e as { mode: string }).mode === 'sing'), ...practiceDays(minDaysF1())];
+    expect(deriveProgress(halfway, '2026-12-20').exitDue).toBe(false);
+  });
+
+  it('steps up after 7 of the last 8, back down after 3 or fewer, and ignores other rungs', () => {
+    const up = deriveProgress(answers('sing', 'echo', [false, true, true, true, true, true, true, true]), 'x');
+    expect(up.climbs.sing.rung).toBe(1);
+    const stay = deriveProgress(answers('sing', 'echo', [false, false, true, true, true, true, true, true]), 'x');
+    expect(stay.climbs.sing.rung).toBe(0);
+    const down = deriveProgress(
+      [...answers('sing', 'echo', Array(8).fill(true)), ...answers('sing', SING_RUNGS[1].id, Array(8).fill(false))],
+      'x'
+    );
+    expect(down.climbs.sing.rung).toBe(0);
+    const elsewhere = deriveProgress(answers('sing', 'mixed', Array(8).fill(true)), 'x');
+    expect(elsewhere.climbs.sing.rung).toBe(0);
+  });
+
+  it('later focuses start past the echo', () => {
+    const progress = deriveProgress([...practiceDays(FOCUSES[0].minDays), exit('2026-12-20')], '2026-12-21');
+    expect(progress.focus.id).toBe('f2');
+    expect(progress.climbs.sing.rung).toBe(1);
+  });
+
+  it('every question asked on a rung is one that rung allows', () => {
+    const lesson = lessonFor(FOCUSES[4], 8);
+    for (const rung of [...SING_RUNGS, ...EAR_RUNGS]) {
+      for (let i = 0; i < 60; i++) {
+        const q = makeChordToneQuestion({ chords: lesson.earChords, range: LISTEN_RANGE, stats: {}, rung });
+        if (rung.echo) {
+          expect(q.target).toBe(q.ref);
+          continue;
+        }
+        if (rung.from === 'root') expect(q.refFn).toBe('root');
+        expect(rung.directions).toContain(q.direction);
+        if (!rung.octaves) expect(q.targetFn).not.toBe(q.refFn);
+      }
+    }
+  });
+});
+
+function minDaysF1(): number {
+  return FOCUSES[0].minDays;
+}
 
 describe('lessons', () => {
   it('I6: every chord in every lesson has a whole shape inside its fret window', () => {

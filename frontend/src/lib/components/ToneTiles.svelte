@@ -76,11 +76,10 @@
   }
 
   .syllable {
-    font-weight: 800;
+    font-weight: 700;
     font-size: 28px;
     line-height: 1;
-    letter-spacing: -0.02em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
   }
 
   .note {
@@ -90,7 +89,7 @@
   }
 
   .name {
-    font-weight: 800;
+    font-weight: 700;
     font-size: 17px;
     animation: note-in 360ms var(--ease-out) backwards;
   }

@@ -16,6 +16,7 @@
     type ChordToneQuestion,
     type ToneStats
   } from '../../teacher/earQuestions';
+  import { EAR_RUNGS, answersOn, type Rung } from '../../teacher/ladder';
   import { teacherLog } from '../../teacher/log.svelte';
   import type { Fn } from '../../teacher/types';
   import { onDestroy, onMount } from 'svelte';
@@ -24,6 +25,8 @@
     chords: KeyChord[];
     focus: string;
     stats: ToneStats;
+    /** Ask on this rung, not the one your ladder has reached (the exit test). */
+    rung?: Rung;
     /** Stop after this many questions (the exit test). */
     limit?: number;
     /** Checked after each answer: the session clock has run out. */
@@ -31,7 +34,18 @@
     onFinish: (result: { asked: number; correct: number }) => void;
   }
 
-  let { chords, focus, stats, limit, shouldStop = () => false, onFinish }: Props = $props();
+  let { chords, focus, stats, rung, limit, shouldStop = () => false, onFinish }: Props = $props();
+
+  let current = $derived(rung ?? EAR_RUNGS[teacherLog.progress.climbs.listen.rung]);
+  /** The rung the question on screen was asked on. */
+  let askedOn = $state<Rung | null>(null);
+  /** Set on the first question after the ladder moves, so the change is said where you can read it. */
+  let moved = $state<{ up: boolean; goal: string } | null>(null);
+
+  function askOn(rung: Rung) {
+    moved = askedOn && askedOn.id !== rung.id ? { up: EAR_RUNGS.indexOf(rung) > EAR_RUNGS.indexOf(askedOn), goal: rung.goal } : null;
+    askedOn = rung;
+  }
 
   let question = $state<ChordToneQuestion | null>(null);
   let answered = $state<Fn | null>(null);
@@ -44,7 +58,9 @@
   const NEXT_AFTER_MS = 1200;
 
   const FNS: Fn[] = ['root', 'third', 'fifth', 'seventh'];
-  let options = $derived(question ? FNS.filter((fn) => fnsOf(question!.chord).includes(fn)) : []);
+  let options = $derived(
+    question && askedOn ? FNS.filter((fn) => answersOn(askedOn!, question!).includes(fn)) : []
+  );
 
   async function sound(q: ChordToneQuestion, withChord = true) {
     playing = true;
@@ -71,7 +87,8 @@
       return;
     }
     answered = null;
-    question = makeChordToneQuestion({ chords, range: LISTEN_RANGE, stats });
+    askOn(current);
+    question = makeChordToneQuestion({ chords, range: LISTEN_RANGE, stats, rung: current });
     void sound(question);
   }
 
@@ -86,7 +103,7 @@
       asked: (stats[key]?.asked ?? 0) + 1,
       correct: (stats[key]?.correct ?? 0) + (ok ? 1 : 0)
     };
-    void teacherLog.record({ type: 'answer', focus, mode: 'listen', key, ok });
+    void teacherLog.record({ type: 'answer', focus, mode: 'listen', key, rung: askedOn?.id, ok });
     if (ok) advance = setTimeout(next, NEXT_AFTER_MS);
     else void sound(question, false);
   }
@@ -113,6 +130,11 @@
 
 {#if question}
   <div class="drill">
+    {#if moved}
+      <p class="step" class:up={moved.up}>{moved.up ? 'Step up' : 'Back a step'}: {moved.goal}</p>
+    {:else if askedOn}
+      <p class="step">{askedOn.goal}</p>
+    {/if}
     <p class="prompt">
       <span class="chord">{question.chord.name}</span>, then its
       <b class="tone {question.refFn}">{FN_NAME[question.refFn]}</b>, then which tone
@@ -166,16 +188,27 @@
     gap: 24px;
   }
 
+  .step {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .step.up {
+    color: var(--ink);
+  }
+
   .prompt {
     margin: 0;
     font-size: clamp(22px, 3vw, 30px);
     font-weight: 700;
     line-height: 1.25;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
   }
 
   .chord {
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .tone.root {
@@ -250,7 +283,7 @@
 
   .number {
     font-size: 40px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
   }
 

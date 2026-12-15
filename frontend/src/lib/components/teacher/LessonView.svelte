@@ -144,9 +144,9 @@
   .title {
     margin: 0;
     font-size: 28px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
 
   .controls {
@@ -158,7 +158,7 @@
   .clock {
     min-width: 64px;
     font-size: 26px;
-    font-weight: 800;
+    font-weight: 700;
     text-align: right;
   }
 
@@ -197,11 +197,10 @@
 
   .headline {
     margin: 0;
-    font-size: clamp(48px, 6vw, 72px);
-    font-weight: 800;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 700;
     line-height: 0.9;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
   }
 
   .done p {

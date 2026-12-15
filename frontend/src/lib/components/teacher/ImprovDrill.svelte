@@ -157,11 +157,10 @@
 
   .chord {
     margin: 0;
-    font-weight: 800;
+    font-weight: 700;
     font-size: clamp(48px, 6vw, 72px);
     line-height: 0.85;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
     animation: chord-in 320ms var(--ease-out) backwards;
   }
 
@@ -206,8 +205,8 @@
   .heading {
     margin: 0;
     font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   audio {
@@ -228,7 +227,7 @@
   legend {
     float: left;
     margin-bottom: 4px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .check {

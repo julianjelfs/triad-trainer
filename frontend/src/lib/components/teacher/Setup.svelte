@@ -168,10 +168,9 @@
   .headline {
     margin: 0;
     font-size: clamp(36px, 5vw, 56px);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 0.95;
-    letter-spacing: -0.03em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
   }
 
   .lede {
@@ -199,7 +198,7 @@
 
   .choice span {
     font-size: 28px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .choice.on {
@@ -236,7 +235,7 @@
 
   .value {
     font-size: 24px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .problem {

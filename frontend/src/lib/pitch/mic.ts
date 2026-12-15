@@ -10,7 +10,9 @@ import { detectPitch, hzToMidi } from './yin';
 
 const FRAME = 2048;
 /** Readings below this clarity are treated as no pitch. */
-const MIN_CLARITY = 0.85;
+const MIN_CLARITY = 0.65;
+/** Below this RMS the mic is hearing next to nothing. */
+export const QUIET_LEVEL = 0.004;
 
 export class Mic {
   #stream: MediaStream | null = null;
@@ -40,10 +42,16 @@ export class Mic {
     this.#source.connect(this.#analyser);
   }
 
+  /** RMS of the last frame read, 0 to 1. Lets a drill tell "too quiet" from "no clear note". */
+  level = 0;
+
   /** The pitch being sung or played right now, as a fractional MIDI note, or null. */
   read(): number | null {
     if (!this.#analyser) return null;
     this.#analyser.getFloatTimeDomainData(this.#frame);
+    let energy = 0;
+    for (const v of this.#frame) energy += v * v;
+    this.level = Math.sqrt(energy / this.#frame.length);
     const reading = detectPitch(this.#frame, this.#analyser.context.sampleRate);
     return reading && reading.clarity >= MIN_CLARITY ? hzToMidi(reading.hz) : null;
   }

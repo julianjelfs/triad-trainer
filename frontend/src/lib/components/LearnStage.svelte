@@ -104,11 +104,10 @@
 
   .chord {
     margin: 0;
-    font-weight: 800;
+    font-weight: 700;
     font-size: clamp(56px, 7vw, 80px);
     line-height: 0.85;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
   }
 
   .quality {
@@ -116,7 +115,7 @@
     margin-top: 6px;
     font-weight: 600;
     font-size: 0.42em;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.01em;
     color: var(--ink-soft);
   }
 

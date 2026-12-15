@@ -79,11 +79,10 @@
 
   .chord {
     margin: 0;
-    font-weight: 800;
+    font-weight: 700;
     font-size: clamp(48px, 6vw, 72px);
     line-height: 0.85;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
   }
 
   .instruction {

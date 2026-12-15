@@ -20,40 +20,37 @@ colors:
   band: "#f3e8d3"
 typography:
   display:
-    fontFamily: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: "clamp(56px, 7vw, 80px)"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 0.85
-    letterSpacing: "-0.035em"
-    fontVariation: "'opsz' 96"
+    letterSpacing: "-0.01em"
   headline:
-    fontFamily: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: "28px"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1
-    letterSpacing: "-0.02em"
-    fontVariation: "'opsz' 96"
+    letterSpacing: "-0.01em"
   title:
-    fontFamily: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: "18px"
-    fontWeight: 800
+    fontWeight: 700
     lineHeight: 1.5
     letterSpacing: "-0.01em"
   body:
-    fontFamily: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.5
     letterSpacing: "normal"
-    fontVariation: "'opsz' 14"
   label:
-    fontFamily: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 600
     lineHeight: 1
     letterSpacing: "normal"
   caption:
-    fontFamily: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "'Source Sans 3 Variable', ui-sans-serif, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.5
@@ -160,7 +157,7 @@ components:
 
 The app looks like the chart on a music-room wall. A warm paper ground, brown-black ink, and three saturated colours, each tied to one chord tone: vermilion for do, marigold for mi, cobalt for so. Every other surface is a paper, cream or sand tint of the same warm hue. When the player looks up from the guitar a metre away, the chord tones are the first thing they see because nothing else is allowed to be bright.
 
-Density is low on purpose. The chord name is huge, the tone tiles are a one-line legend beside it, and the controls are fat pills you can hit between phrases. One typeface, Bricolage Grotesque, does all the work, with weight and optical size carrying the hierarchy. The neck sits on a cream card, the only raised surface in the app. Play and tempo live in a bar stuck to the bottom of the window; rarely changed choices, note names included, live in the Settings panel.
+Density is low on purpose. The chord name is huge, the tone tiles are a one-line legend beside it, and the controls are fat pills you can hit between phrases. One plain typeface, Source Sans 3, does all the work. Size and weight carry the hierarchy, never above 700. The neck sits on a cream card, the only raised surface in the app. Play and tempo live in a bar stuck to the bottom of the window; rarely changed choices, note names included, live in the Settings panel.
 
 Motion is small and musical. The metronome's three beats lift the do, mi and so tiles in turn, and a chord change sweeps the dots onto the neck from the nut upward over 220ms.
 
@@ -204,11 +201,11 @@ The one exception in the build is the error and notice box, which mixes do at 12
 
 ## Typography
 
-**Display Font:** Bricolage Grotesque Variable (with ui-sans-serif, system-ui, sans-serif)
+**Display Font:** Source Sans 3 Variable (with ui-sans-serif, system-ui, sans-serif)
 **Body Font:** the same family
 **Label/Mono Font:** the same family, with tabular figures for frets and BPM
 
-**Character:** A slightly quirky grotesque that looks like classroom signage at weight 800 and stays plain at 400 to 600. The variable optical-size axis is set to 96 for the chord name and syllables and 14 for body text, so big type tightens and small type opens up.
+**Character:** A plain humanist sans. It reads easily from a metre away and stays out of the way of the colours. Headings at 700, body at 400, tracking almost flat.
 
 ### Hierarchy
 - **Display** (800, clamp(56px, 7vw, 80px), line-height 0.85, -0.035em): the chord name in learn mode. The quality underneath is 0.42em at weight 600 in soft ink.

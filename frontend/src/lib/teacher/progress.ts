@@ -6,11 +6,13 @@
  * The rules: a focus moves on only when an exit test is passed, and a pass
  * only counts if the test was taken once the focus's minimum practice days
  * were done. A practice day is a calendar day with at least one finished
- * block on that focus.
+ * block on that focus. The test only comes due once the days are done and
+ * both drills' ladders (see ladder.ts) have reached the top.
  */
 import { EXIT, FOCUSES, REVIEW_AFTER_DAYS, type Focus } from './curriculum';
 import { daysBetween } from './dates';
 import type { ToneStats } from './earQuestions';
+import { atTop, climb, startRung, type Climb, type Mode } from './ladder';
 import type { Budget, ExitEvent, TeacherEvent, VoiceRange } from './types';
 
 export interface Take {
@@ -40,6 +42,8 @@ export interface Progress {
   lastExit: ExitEvent | null;
   listenStats: ToneStats;
   singStats: ToneStats;
+  /** Where the current focus's ladders stand. */
+  climbs: Record<Mode, Climb>;
   takes: Take[];
 }
 
@@ -76,6 +80,19 @@ export function deriveProgress(events: TeacherEvent[], today: string): Progress 
   const listenStats: ToneStats = {};
   const singStats: ToneStats = {};
   const takes: Take[] = [];
+  const climbs = new Map<string, Record<Mode, Climb>>();
+  const climbsOf = (focusId: string): Record<Mode, Climb> => {
+    let found = climbs.get(focusId);
+    if (!found) {
+      const index = Math.max(0, FOCUSES.findIndex((f) => f.id === focusId));
+      found = {
+        sing: { rung: startRung('sing', index), recent: [] },
+        listen: { rung: startRung('listen', index), recent: [] }
+      };
+      climbs.set(focusId, found);
+    }
+    return found;
+  };
 
   /** Days practised strictly after the last failed exit test. */
   const daysSinceFail = () => [...days].filter((d) => lastFail === null || d > lastFail).length;
@@ -88,6 +105,10 @@ export function deriveProgress(events: TeacherEvent[], today: string): Progress 
         break;
       case 'answer':
         bump(event.mode === 'sing' ? singStats : listenStats, event.key, event.ok);
+        {
+          const own = climbsOf(event.focus);
+          own[event.mode] = climb(own[event.mode], event.mode, event.rung, event.ok);
+        }
         break;
       case 'block':
         lastPracticeDay = later(lastPracticeDay, event.day);
@@ -128,10 +149,13 @@ export function deriveProgress(events: TeacherEvent[], today: string): Progress 
   const practisedToday = days.has(today);
   const daysAway = lastPracticeDay ? daysBetween(lastPracticeDay, today) : null;
   const exitToday = lastExit?.day === today;
+  const ladders = climbsOf(focus.id);
   const exitDue =
     !finished &&
     !exitToday &&
     days.size >= focus.minDays &&
+    atTop(ladders.sing, 'sing') &&
+    atTop(ladders.listen, 'listen') &&
     (lastFail === null || daysSinceFail() > 0);
 
   return {
@@ -147,6 +171,7 @@ export function deriveProgress(events: TeacherEvent[], today: string): Progress 
     lastExit,
     listenStats,
     singStats,
+    climbs: ladders,
     takes
   };
 }
