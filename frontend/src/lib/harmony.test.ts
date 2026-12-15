@@ -25,7 +25,7 @@ function pitchOf(name: string): number {
 
 function chord(root_pc: number, quality: Quality): KeyChord {
   const spelling = { root: '', third: '', fifth: '' };
-  return { root_pc, quality, bars: 1, numeral: '', name: '', spelling };
+  return { root_pc, quality, bars: 1, numeral: '', name: '', spelling, seventh: null };
 }
 
 describe('chordsInKey', () => {

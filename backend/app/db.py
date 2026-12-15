@@ -19,6 +19,21 @@ CREATE TABLE IF NOT EXISTS preference (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+-- Teacher mode's log. Devices make the ids; seq is the Pi's own arrival order,
+-- which is what a device pulls by.
+CREATE TABLE IF NOT EXISTS teacher_event (
+    seq  INTEGER PRIMARY KEY AUTOINCREMENT,
+    id   TEXT NOT NULL UNIQUE,
+    body TEXT NOT NULL
+);
+
+-- Exit-test takes. The audio itself is a file in the recordings directory.
+CREATE TABLE IF NOT EXISTS recording (
+    id        TEXT PRIMARY KEY,
+    bytes     INTEGER NOT NULL,
+    stored_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 
@@ -26,6 +41,15 @@ def database_path() -> Path:
     """Location of the SQLite file, overridable with TRIADS_DB_PATH."""
     override = os.environ.get("TRIADS_DB_PATH")
     return Path(override) if override else DEFAULT_DB_PATH
+
+
+DEFAULT_RECORDINGS_DIR = Path(__file__).resolve().parent.parent / "recordings"
+
+
+def recordings_path() -> Path:
+    """Where exit-test takes are kept, overridable with TRIADS_RECORDINGS_DIR."""
+    override = os.environ.get("TRIADS_RECORDINGS_DIR")
+    return Path(override) if override else DEFAULT_RECORDINGS_DIR
 
 
 def connect(path: Path | None = None) -> sqlite3.Connection:

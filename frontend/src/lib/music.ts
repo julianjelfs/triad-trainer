@@ -7,7 +7,7 @@ import type { ChordItem, ChordTone, Inversion, Quality, Shape, TriadItem } from 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 /** Open-string pitches as MIDI numbers, index 0..5 = low E, A, D, G, B, high E. */
-const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+export const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
 
 /** Highest fret a shape is allowed to reach, and the right edge of the diagram. */
 export const MAX_FRET = 15;
@@ -157,4 +157,55 @@ export function chordShapes(item: ChordItem): Shape[] {
   }
 
   return shapes.sort((a, b) => shapePosition(a) - shapePosition(b));
+}
+
+/** A stretch of the neck, lowest and highest fret inclusive. */
+export type FretWindow = [number, number];
+
+/** The shapes that sit wholly inside a stretch of the neck. */
+export function shapesInWindow(shapes: Shape[], window: FretWindow | null | undefined): Shape[] {
+  if (!window) return shapes;
+  const [low, high] = window;
+  return shapes.filter((shape) => shape.frets.every((fret) => fret >= low && fret <= high));
+}
+
+/** Frets a window spans beyond its lowest, so 4 means five frets, a hand's width. */
+export const WINDOW_WIDTH = 4;
+
+/**
+ * The stretch of the neck, `width` frets beyond its lowest, where every chord
+ * has at least one whole shape on the string set. Searches outward from
+ * `prefer`, so the answer stays in the middle of the neck where it can.
+ */
+export function findWindow(
+  chords: Pick<ChordItem, 'root_pc' | 'quality'>[],
+  stringSet: number,
+  prefer = 3,
+  width = WINDOW_WIDTH
+): FretWindow {
+  const fits = (low: number) =>
+    chords.every(
+      (chord) => shapesInWindow(chordShapes({ root_pc: chord.root_pc, quality: chord.quality, string_set: stringSet }), [low, low + width]).length > 0
+    );
+  for (let step = 0; step <= MAX_FRET; step++) {
+    for (const low of [prefer + step, prefer - step]) {
+      if (low >= 0 && low + width <= MAX_FRET && fits(low)) return [low, low + width];
+    }
+  }
+  return [0, MAX_FRET];
+}
+
+/** Every spot on the given strings, inside the window, where a pitch class sounds. */
+export function toneSpots(
+  pitchClass: number,
+  strings: number[],
+  window: FretWindow
+): { string: number; fret: number }[] {
+  const spots: { string: number; fret: number }[] = [];
+  for (const string of strings) {
+    for (let fret = window[0]; fret <= window[1]; fret++) {
+      if ((OPEN_MIDI[string] + fret) % OCTAVE === pitchClass) spots.push({ string, fret });
+    }
+  }
+  return spots;
 }

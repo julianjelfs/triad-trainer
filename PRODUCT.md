@@ -12,7 +12,7 @@ One guitarist, the owner. Knows open chords, now learning major and minor triads
 
 ## Product Purpose
 
-Show every shape of one triad on one string set at once, coloured by chord tone, so the player can see where the chord lives on the whole neck. Comping mode plays a progression and shows the same view for whichever chord is sounding. Success is the player finding a shape for any chord without stopping to think.
+Teach the player to hear a chord tone, imagine it, find it on the neck above or below where the hand is, and use it in a phrase. Teacher mode (the home screen) plans each day's practice from a fixed curriculum and the time budget the player gave once. The free modes stay as tools: Learn shows every shape of one triad on one string set, Comping plays a progression under that view, Ear is the old All Ears trainer. Success is the player passing each focus's exit test, then playing chord-tone lines over changes without reaching for a scale shape.
 
 ## Positioning
 
@@ -29,7 +29,9 @@ A single-chord, whole-neck view coloured by movable-do role (do = root, mi = thi
 
 - Learn mode: pick key (12), quality (major/minor), string set (6-5-4, 5-4-3, 4-3-2, 3-2-1). Fretboard to fret 15 with every shape, note names toggle, three-beat metronome with BPM.
 - Comping mode: progression, key, string set, sound (piano/guitar), BPM. One bar of count-in, then the loop. Shows current chord, next chord, progression strip, and loop count.
-- Settings persist in SQLite on the Pi. No accounts.
+- Teacher mode: six focuses in order (major triads in C; minors; new positions; keys of G and F; dominant 7th; every key). Each day is sing, ear, position and improvisation blocks sized to the budget. A focus ends with an exit test after its minimum days.
+- The mic grades sung notes. Improvisation is recorded, listened back and ticked against a checklist. Only exit-test takes reach the Pi.
+- Practice is an append-only event log, kept in IndexedDB and synced to SQLite on the Pi. Settings persist the same way. No accounts.
 - Stack: Svelte 5 + Vite frontend, FastAPI backend. No CSS framework.
 - Note names are spelled by key (Db major, C# minor; Bb in F).
 
@@ -43,7 +45,8 @@ A single-chord, whole-neck view coloured by movable-do role (do = root, mi = thi
 1. The fretboard is the product. Everything else is a control for it.
 2. Readable from a metre away. Size and contrast win over density.
 3. Colour carries meaning (do, mi, so) and nothing else may compete with it.
-4. One chord at a time. No scoring, logging or drills.
+4. One chord at a time.
+5. The teacher decides. Teacher mode asks for minutes once and never asks what to practise.
 
 ## Accessibility & Inclusion
 

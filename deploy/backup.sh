@@ -34,5 +34,14 @@ print(f"backed up {tables} tables")
 PY
 
 echo "wrote $out ($(du -h "$out" | cut -f1))"
+
+# Exit-test takes never change once written, so copying the new ones is enough.
+# They sit under the backup directory, so the laptop's pull takes them too.
+TAKES="${TRIADS_RECORDINGS_DIR:-/home/julian_jelfs/triad-trainer/backend/recordings}"
+if [ -d "$TAKES" ]; then
+  mkdir -p "$DEST/recordings"
+  cp -n "$TAKES"/*.wav "$DEST/recordings/" 2>/dev/null || true
+  echo "keeping $(ls -1 "$DEST"/recordings/*.wav 2>/dev/null | wc -l | tr -d ' ') takes in $DEST/recordings"
+fi
 ls -1t "$DEST"/triads-*.db 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -f
 echo "keeping $(ls -1 "$DEST"/triads-*.db 2>/dev/null | wc -l | tr -d ' ') backups in $DEST"

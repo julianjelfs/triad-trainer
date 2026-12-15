@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import db
-from .routers import settings
+from .routers import settings, teacher
 
 # Not in every platform's table, and browsers want the right type before they
 # will offer to install the app.
@@ -39,6 +39,7 @@ app.add_middleware(
 )
 
 app.include_router(settings.router)
+app.include_router(teacher.router)
 
 
 @app.get("/api/health")

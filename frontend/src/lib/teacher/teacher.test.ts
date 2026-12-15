@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import { chordShapes, shapesInWindow } from '../music';
+import { EXIT, FOCUSES, lessonFor } from './curriculum';
+import {
+  LISTEN_RANGE,
+  makeChordToneQuestion,
+  pcOf,
+  placements
+} from './earQuestions';
+import { planSession } from './planner';
+import { deriveProgress } from './progress';
+import { BUDGETS, type TeacherEvent } from './types';
+
+let seq = 0;
+function event(e: Record<string, unknown>): TeacherEvent {
+  seq += 1;
+  return { id: `e${seq}`, at: seq, ...e } as TeacherEvent;
+}
+
+function block(day: string, focus = 'f1'): TeacherEvent {
+  return event({ type: 'block', day, focus, kind: 'improv', seconds: 600 });
+}
+
+function exit(day: string, focus = 'f1', passed = true): TeacherEvent {
+  return event({
+    type: 'exit',
+    day,
+    focus,
+    passed,
+    ear: { asked: EXIT.earQuestions, correct: passed ? EXIT.earQuestions : 0 },
+    sing: { asked: EXIT.singQuestions, correct: passed ? EXIT.singQuestions : 0 },
+    ticks: [passed, passed, passed],
+    recording: null
+  });
+}
+
+/** `n` consecutive practice days in December, starting on the 1st. */
+function practiceDays(n: number, focus = 'f1'): TeacherEvent[] {
+  return Array.from({ length: n }, (_, i) => block(`2026-12-${String(i + 1).padStart(2, '0')}`, focus));
+}
+
+describe('session planner', () => {
+  it('I1: blocks add up to the budget and improvisation is always the longest', () => {
+    for (const minutes of [...BUDGETS, 12, 25, 60]) {
+      const blocks = planSession(minutes);
+      expect(blocks.reduce((sum, b) => sum + b.seconds, 0)).toBe(minutes * 60);
+      const improv = blocks.find((b) => b.kind === 'improv')!;
+      for (const other of blocks.filter((b) => b.kind !== 'improv')) {
+        expect(improv.seconds).toBeGreaterThan(other.seconds);
+      }
+    }
+  });
+});
+
+describe('unlocking the next focus', () => {
+  const minDays = FOCUSES[0].minDays;
+
+  it('I2: a passed exit test before the minimum practice days does not unlock', () => {
+    const events = [...practiceDays(minDays - 1), exit('2026-12-20')];
+    const progress = deriveProgress(events, '2026-12-20');
+    expect(progress.focusIndex).toBe(0);
+    expect(progress.exitDue).toBe(false);
+  });
+
+  it('I2: practice days alone never unlock', () => {
+    const progress = deriveProgress(practiceDays(minDays + 5), '2026-12-28');
+    expect(progress.focusIndex).toBe(0);
+    expect(progress.exitDue).toBe(true);
+  });
+
+  it('I2: a pass once the days are done unlocks the next focus and starts its count at zero', () => {
+    const events = [...practiceDays(minDays), exit('2026-12-20')];
+    const progress = deriveProgress(events, '2026-12-21');
+    expect(progress.focus.id).toBe('f2');
+    expect(progress.practiceDays).toBe(0);
+  });
+
+  it('I2: an event marked passed whose scores fall short does not unlock', () => {
+    const bad = { ...(exit('2026-12-20') as Extract<TeacherEvent, { type: 'exit' }>) };
+    bad.ear = { asked: EXIT.earQuestions, correct: 0 };
+    const progress = deriveProgress([...practiceDays(minDays), bad], '2026-12-21');
+    expect(progress.focusIndex).toBe(0);
+  });
+
+  it('after a fail, the test comes back only after another practice day', () => {
+    const failed = [...practiceDays(minDays), exit('2026-12-10', 'f1', false)];
+    expect(deriveProgress(failed, '2026-12-11').exitDue).toBe(false);
+    const practisedAgain = [...failed, block('2026-12-11')];
+    expect(deriveProgress(practisedAgain, '2026-12-12').exitDue).toBe(true);
+  });
+});
+
+describe('lessons', () => {
+  it('I6: every chord in every lesson has a whole shape inside its fret window', () => {
+    for (const focus of FOCUSES) {
+      const days = Math.max(...focus.stages.map((s) => s.fromDay), focus.keys.length, focus.areas.length);
+      for (let day = 1; day <= days; day++) {
+        const lesson = lessonFor(focus, day);
+        for (const chord of lesson.earChords) {
+          const shapes = chordShapes({ ...chord, string_set: lesson.stringSet });
+          const inside = shapesInWindow(shapes, lesson.window);
+          expect(inside.length, `${focus.id} day ${day} ${chord.name}`).toBeGreaterThan(0);
+          for (const shape of inside) {
+            expect(Math.min(...shape.frets)).toBeGreaterThanOrEqual(lesson.window[0]);
+            expect(Math.max(...shape.frets)).toBeLessThanOrEqual(lesson.window[1]);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('chord-tone questions', () => {
+  const lesson = lessonFor(FOCUSES[4], 6); // includes a V7, so 7ths are in play
+  const voice = { low: 48, high: 64 };
+
+  it('I3: the target is the tone it names, on the side it says', () => {
+    for (const range of [LISTEN_RANGE, voice]) {
+      for (const q of placements(lesson.earChords, range)) {
+        expect(q.target % 12).toBe(pcOf(q.chord, q.targetFn));
+        expect(q.ref % 12).toBe(pcOf(q.chord, q.refFn));
+        if (q.direction === 'up') expect(q.target).toBeGreaterThan(q.ref);
+        else expect(q.target).toBeLessThan(q.ref);
+        expect(Math.abs(q.target - q.ref)).toBeLessThanOrEqual(12);
+      }
+    }
+  });
+
+  it('I4: sing questions stay inside the voice range, reference and target both', () => {
+    let r = 0;
+    const rng = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < 300; i++) {
+      const q = makeChordToneQuestion({ chords: lesson.earChords, range: voice, stats: {}, rng });
+      for (const note of [q.ref, q.target]) {
+        expect(note).toBeGreaterThanOrEqual(voice.low);
+        expect(note).toBeLessThanOrEqual(voice.high);
+      }
+    }
+  });
+
+  it('asks both directions for every tone', () => {
+    const keys = new Set(placements(lessonFor(FOCUSES[0], 1).earChords, voice).map((q) => q.key));
+    for (const fn of ['root', 'third', 'fifth']) {
+      expect(keys).toContain(`${fn}-up`);
+      expect(keys).toContain(`${fn}-down`);
+    }
+  });
+
+  it('comes back to what you miss more often', () => {
+    const chords = lessonFor(FOCUSES[0], 1).earChords;
+    const stats = { 'third-down': { asked: 20, correct: 0 } };
+    let r = 0;
+    const rng = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const counts: Record<string, number> = {};
+    for (let i = 0; i < 2000; i++) {
+      const q = makeChordToneQuestion({ chords, range: LISTEN_RANGE, stats, rng });
+      counts[q.key] = (counts[q.key] ?? 0) + 1;
+    }
+    expect(counts['third-down']).toBeGreaterThan(counts['third-up'] * 1.8);
+  });
+});

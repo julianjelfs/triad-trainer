@@ -1,5 +1,13 @@
 <script lang="ts">
-  import { MAX_FRET, SOLFEGE, STRING_SETS, noteName, positionLabel } from "../music";
+  import {
+    MAX_FRET,
+    SOLFEGE,
+    STRING_SETS,
+    noteName,
+    positionLabel,
+    shapesInWindow,
+    type FretWindow,
+  } from "../music";
   import type { ChordTone, Shape } from "../types";
 
   interface Props {
@@ -13,9 +21,35 @@
      * have to come from memory.
      */
     rootOnly?: boolean;
+    /** Only this stretch of the neck: shapes outside it are left off and the rest is shaded. */
+    window?: FretWindow | null;
+    /**
+     * Chord tones beyond the shapes: the same notes on other strings, or a
+     * 7th (drawn in ink). A spot a shape already covers is not drawn twice.
+     */
+    extras?: { string: number; fret: number; name: string; tone: ChordTone | 'seventh' }[];
   }
 
-  let { shapes, showLabels, spelling, rootOnly = false }: Props = $props();
+  let {
+    shapes: allShapes,
+    showLabels,
+    spelling,
+    rootOnly = false,
+    window: fretWindow = null,
+    extras = [],
+  }: Props = $props();
+
+  let shapes = $derived(shapesInWindow(allShapes, fretWindow));
+
+  /** Stretches along the neck, in viewbox units, outside the window. */
+  let shaded = $derived.by(() => {
+    if (!fretWindow) return [];
+    const [low, high] = fretWindow;
+    const out: [number, number][] = [];
+    if (low > 0) out.push([g.alongStart - 2 * g.dotRadius - 8, wire(low - 1)]);
+    if (high < MAX_FRET) out.push([wire(high), alongEnd + 4]);
+    return out;
+  });
 
   /**
    * On a phone the neck stands up, nut at the top and low E on the left, the
@@ -150,6 +184,11 @@
     return [...seen.values()];
   });
 
+  let loose = $derived.by(() => {
+    const taken = new Set(dots.map((dot) => dot.key));
+    return extras.filter((extra) => !taken.has(`${extra.string}-${extra.fret}`));
+  });
+
   /** How long the sweep takes to travel the neck. */
   const SWEEP_MS = 220;
 
@@ -221,6 +260,18 @@
     </text>
   {/each}
 
+  {#each shaded as [from, to] (from)}
+    {@const a = at(from, g.acrossStart - 12)}
+    {@const b = at(to, acrossEnd + 12)}
+    <rect
+      class="outside"
+      x={Math.min(a.x, b.x)}
+      y={Math.min(a.y, b.y)}
+      width={Math.abs(b.x - a.x)}
+      height={Math.abs(b.y - a.y)}
+    />
+  {/each}
+
   {#key chordKey}
     <g>
       {#each dots as dot (dot.key)}
@@ -234,6 +285,19 @@
               x={dot.x}
               y={dot.y}
               font-size={vertical ? 14 : 11.5}>{dot.name}</text
+            >
+          {/if}
+        </g>
+      {/each}
+      {#each loose as extra (`${extra.string}-${extra.fret}`)}
+        {@const p = at(dotAlong(extra.fret), stringAcross(extra.string))}
+        <g class="dot">
+          <circle class="note {extra.tone}" cx={p.x} cy={p.y} r={g.dotRadius}>
+            <title>{extra.tone === 'seventh' ? '7th' : SOLFEGE[extra.tone]} · {extra.name}</title>
+          </circle>
+          {#if showLabels}
+            <text class="note-name {extra.tone}" x={p.x} y={p.y} font-size={vertical ? 14 : 11.5}
+              >{extra.name}</text
             >
           {/if}
         </g>
@@ -328,6 +392,21 @@
 
   .note.fifth {
     fill: var(--so);
+  }
+
+  /* The 7th is not one of the three voices, so it takes ink. */
+  .note.seventh {
+    fill: var(--ink);
+  }
+
+  .note-name.seventh {
+    fill: var(--paper);
+  }
+
+  /* Outside today's stretch of the neck: still there, but out of the way. */
+  .outside {
+    fill: var(--paper);
+    opacity: 0.7;
   }
 
   .note-name {

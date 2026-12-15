@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
-from .schemas import Settings
+from .schemas import Recording, Settings, TeacherEvent
 
 DEFAULTS = Settings()
 
@@ -25,7 +26,7 @@ def get_settings(conn: sqlite3.Connection) -> Settings:
         learn_string_set=int(prefs.get("learn_string_set", DEFAULTS.learn_string_set)),
         bpm=int(prefs.get("bpm", DEFAULTS.bpm)),
         show_labels=prefs.get("show_labels", "1") == "1",
-        mode=mode if mode in ("learn", "comp") else DEFAULTS.mode,
+        mode=mode if mode in ("learn", "comp", "ear") else DEFAULTS.mode,
         comp_key=int(prefs.get("comp_key", DEFAULTS.comp_key)),
         comp_progression=prefs.get("comp_progression", DEFAULTS.comp_progression),
         comp_string_set=int(prefs.get("comp_string_set", DEFAULTS.comp_string_set)),
@@ -57,3 +58,45 @@ def save_settings(conn: sqlite3.Connection, settings: Settings) -> Settings:
         ],
     )
     return get_settings(conn)
+
+
+def add_events(conn: sqlite3.Connection, events: list[TeacherEvent]) -> int:
+    """Store events not already held. Returns how many were new."""
+    before = conn.total_changes
+    conn.executemany(
+        "INSERT OR IGNORE INTO teacher_event (id, body) VALUES (?, ?)",
+        [(event.id, json.dumps(event.model_dump())) for event in events],
+    )
+    return conn.total_changes - before
+
+
+def events_after(conn: sqlite3.Connection, after: int) -> tuple[list[dict], int]:
+    rows = conn.execute(
+        "SELECT seq, body FROM teacher_event WHERE seq > ? ORDER BY seq", (after,)
+    ).fetchall()
+    last = rows[-1]["seq"] if rows else max(after, 0)
+    return [json.loads(row["body"]) for row in rows], last
+
+
+def exit_names_recording(conn: sqlite3.Connection, recording_id: str) -> bool:
+    """True when a stored exit test says this take is its recording."""
+    row = conn.execute(
+        "SELECT 1 FROM teacher_event "
+        "WHERE json_extract(body, '$.type') = 'exit' "
+        "AND json_extract(body, '$.recording') = ? LIMIT 1",
+        (recording_id,),
+    ).fetchone()
+    return row is not None
+
+
+def add_recording(conn: sqlite3.Connection, recording_id: str, size: int) -> None:
+    conn.execute(
+        "INSERT INTO recording (id, bytes) VALUES (?, ?) "
+        "ON CONFLICT(id) DO UPDATE SET bytes = excluded.bytes",
+        (recording_id, size),
+    )
+
+
+def recordings(conn: sqlite3.Connection) -> list[Recording]:
+    rows = conn.execute("SELECT id, bytes, stored_at FROM recording ORDER BY stored_at").fetchall()
+    return [Recording(id=row["id"], bytes=row["bytes"], stored_at=row["stored_at"]) for row in rows]

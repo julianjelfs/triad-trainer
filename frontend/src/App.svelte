@@ -2,8 +2,11 @@
   import CompBar from './lib/components/CompBar.svelte';
   import CompSettings from './lib/components/CompSettings.svelte';
   import CompStage from './lib/components/CompStage.svelte';
+  import EarPractice from './lib/components/EarPractice.svelte';
   import LearnStage from './lib/components/LearnStage.svelte';
   import Segmented from './lib/components/Segmented.svelte';
+  import Today from './lib/components/teacher/Today.svelte';
+  import { teacherLog } from './lib/teacher/log.svelte';
   import { Comper } from './lib/state/comper.svelte';
   import { Metronome } from './lib/state/metronome.svelte';
   import { trainer } from './lib/state/trainer.svelte';
@@ -13,12 +16,29 @@
   const metronome = new Metronome();
   const comper = new Comper();
 
-  const MODES: { value: Mode; label: string }[] = [
-    { value: 'learn', label: 'Learn' },
-    { value: 'comp', label: 'Comping' }
+  type Area = 'today' | 'practice';
+
+  const AREAS: { value: Area; label: string }[] = [
+    { value: 'today', label: 'Today' },
+    { value: 'practice', label: 'Free practice' }
   ];
 
+  const MODES: { value: Mode; label: string }[] = [
+    { value: 'learn', label: 'Learn' },
+    { value: 'comp', label: 'Comping' },
+    { value: 'ear', label: 'Ear' }
+  ];
+
+  /** The app always opens on the teacher; free practice is a tap away. */
+  let area = $state<Area>('today');
   let mode = $derived<Mode>(trainer.settings?.mode ?? 'learn');
+
+  function switchArea(next: Area) {
+    if (next === area) return;
+    metronome.stop();
+    comper.stop();
+    area = next;
+  }
 
   /** Only one thing makes sound at a time, so leaving a mode silences it. */
   function switchMode(next: Mode) {
@@ -28,7 +48,19 @@
     trainer.setMode(next);
   }
 
-  onMount(() => trainer.load());
+  onMount(() => {
+    void trainer.load();
+    void teacherLog.load();
+    // A tab left open overnight should know it is a new day.
+    const wake = () => {
+      if (document.visibilityState === 'visible') {
+        teacherLog.refreshDay();
+        void teacherLog.sync();
+      }
+    };
+    document.addEventListener('visibilitychange', wake);
+    return () => document.removeEventListener('visibilitychange', wake);
+  });
   onDestroy(() => {
     metronome.stop();
     comper.stop();
@@ -45,11 +77,20 @@
       </svg>
       Triad Trainer
     </span>
-    <Segmented label="Mode" options={MODES} value={mode} onChange={switchMode} />
+    <Segmented label="Area" options={AREAS} value={area} onChange={switchArea} />
   </header>
 
   <main>
-    {#if trainer.loading}
+    {#if area === 'today'}
+      <Today />
+    {:else}
+      <div class="modes">
+        <Segmented label="Mode" options={MODES} value={mode} onChange={switchMode} />
+      </div>
+    {/if}
+    {#if area === 'today'}
+      <!-- Teacher mode needs nothing from settings. -->
+    {:else if trainer.loading}
       <p class="status">Loading…</p>
     {:else if !trainer.settings}
       <!-- Nothing to draw without settings; the notice below says why. -->
@@ -59,12 +100,14 @@
       <div class="transport">
         <CompBar {trainer} {comper} />
       </div>
+    {:else if mode === 'ear'}
+      <EarPractice />
     {:else}
       <LearnStage {trainer} {metronome} />
     {/if}
   </main>
 
-  {#if trainer.notice}
+  {#if trainer.notice && area === 'practice'}
     <p class="notice" role="status">{trainer.notice}</p>
   {/if}
 </div>
@@ -100,6 +143,10 @@
 
   .status {
     color: var(--ink-soft);
+  }
+
+  .modes {
+    margin-bottom: 24px;
   }
 
   .notice {

@@ -2,7 +2,7 @@ export type Quality = 'major' | 'minor';
 export type Inversion = 'root' | 'first' | 'second';
 export type ChordTone = 'root' | 'third' | 'fifth';
 export type Tonality = 'major' | 'minor';
-export type Mode = 'learn' | 'comp';
+export type Mode = 'learn' | 'comp' | 'ear';
 export type CompInstrument = 'piano' | 'guitar';
 
 /** One chord on one string set: everything needed to find its shapes. */

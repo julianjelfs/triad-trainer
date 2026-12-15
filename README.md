@@ -2,11 +2,49 @@
 
 ![A major on strings 5-4-3: do, mi and so tiles beside the chord name, and three shapes up the neck with roots in red, thirds in marigold and fifths in blue](docs/learn.png)
 
-Guitar triad reference. Pick a key, a quality and a string set, and it shows
-every shape of that triad on the neck at once, from the nut to the fifteenth
-fret.
+Guitar triad trainer with a teacher. **Today** plans the day's practice and
+walks you through it. **Free practice** holds the reference tools: every shape
+of a triad on the neck, comping over a progression, and an ear trainer.
 
-## Learning
+## Today
+
+The first time, it asks how many minutes a day you have and checks your
+singing range. After that it makes every choice. Each day is up to four
+blocks, timed to your budget:
+
+- **Sing first.** It plays a chord tone and you sing another one above or
+  below it. The mic judges the note: hold it for 400 ms within half a semitone,
+  in the right octave. If it can't hear you it says so and doesn't count it.
+  No mic means you mark yourself.
+- **Chord tones by ear.** A chord, a tone of it, then another tone above or
+  below. Name the second one. Your weakest directions come up more often.
+- **One position.** Today's chords inside a five-fret window, every chord
+  tone on all six strings, with arpeggio orders to sing and play.
+- **Chord-tone improvisation.** Backing plays, one rule for the day ("start
+  every phrase on the 3rd"), the mic records the last minute. Then you listen
+  back and tick what you heard.
+
+**Short day** gives ten minutes: sing, ear and a shorter improvisation.
+
+The curriculum has six focuses: triads in C above and below, the minor chords,
+new positions, the keys of G and F, the dominant 7th, then every key. Each has
+a minimum number of practice days. After those, the next session is its exit
+test: 30 ear questions at 85% or better, 5 sung notes all right, and two
+recorded minutes with every box ticked. Pass and the next focus opens. Fail
+and it comes back after another day of practice. Come back after four days
+away and it eases off a stage.
+
+Exit-test takes go to the Pi and are listed on the Today screen, so you can
+hear how you've come on. Daily takes stay on the device and are thrown away.
+
+Practice is a log of events kept in the browser and sent to the Pi, so the
+laptop and phone agree. It works offline and catches up on the next sync.
+`INVARIANTS.md` lists what must stay true and the test that checks each.
+
+## Learn
+
+Pick a key, a quality and a string set, and it shows every shape of that
+triad on the neck at once, from the nut to the fifteenth fret.
 
 Each dot is coloured by its job in the chord: red is do (the root), marigold
 is mi (the third) and blue is so (the fifth). The three tiles at the top give
@@ -25,7 +63,7 @@ Play through the shapes at whatever pace suits.
 
 ## Comping
 
-Switch to **Comping** at the top, then pick a progression, a key, a string set
+Under Free practice, switch to **Comping**, then pick a progression, a key, a string set
 and a sound. Press Start and you get one bar of clicks, then the progression on
 piano or guitar, round and round. Bass on one and three, chord on two and four,
 all of it below middle C so it sits under what you play.
@@ -38,6 +76,11 @@ shows what is coming.
 The sounds are real samples, fetched the first time you press Start, so that
 first time needs an internet connection. After that they are kept on the
 device.
+
+## Ear
+
+Under Free practice, **Ear** is the All Ears interval and triad trainer,
+moved in whole. Its settings and history stay in the browser.
 
 ## Running it
 
@@ -96,5 +139,7 @@ Caddyfile serves both apps.
 
 Your settings live in `backend/triads.db` **on the Pi**. It is backed up there
 nightly, keeping 14, and pulled to `~/Backups/triad-trainer` on the laptop,
-keeping 30. The practice log from the old drill is still in that file,
-untouched; nothing reads it any more.
+keeping 30. Teacher-mode events live in the same file. Exit-test takes live
+in `backend/recordings/` (or `TRIADS_RECORDINGS_DIR`) and the nightly backup
+copies new ones across. The practice log from the old drill is still in the
+database, untouched. Nothing reads it any more.
