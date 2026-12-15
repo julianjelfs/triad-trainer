@@ -12,7 +12,8 @@ The first time, it asks how many minutes a day you have and checks your
 singing range. After that it makes every choice. Each day is up to four
 blocks, timed to your budget:
 
-- **Sing first.** It plays a chord tone and you sing another one. The mic
+- **Sing first.** It plays one note, a chord tone, and tells you which other
+  tone to sing. It never plays the answer first, only after. The mic
   judges the note: hold it for 400 ms within half a semitone, in any octave.
   It smooths out vibrato and the odd dropped frame. If it can't hear you it
   says whether the mic heard nothing or heard no steady note, and doesn't
@@ -26,8 +27,8 @@ blocks, timed to your budget:
   back and tick what you heard.
 
 Singing and ear work climb a ladder. Singing starts with echoing a note
-back, then root up to the 3rd or 5th with the way played first, and works up
-to any tone in either direction. Seven right out of the last eight moves you
+back, then root up to the 3rd or 5th, and works up to any tone in either
+direction. Seven right out of the last eight moves you
 up a step; three or fewer moves you back one. Today shows where both ladders
 stand. While you sing, a tuner shows the note it hears and how far you are
 from the target.

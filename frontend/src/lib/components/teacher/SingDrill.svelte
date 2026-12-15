@@ -1,11 +1,11 @@
 <script lang="ts">
   /**
-   * Sing first. The chord and a reference tone sound, and you sing another
-   * tone of the chord above or below it, as far as your rung of the ladder
+   * Sing first. A reference tone sounds, on its own, and you sing another
+   * tone of its chord above or below it, as far as your rung of the ladder
    * asks: at the bottom you only sing the reference back. The mic decides;
    * without one, you sing, hear the answer, and say how you did.
    */
-  import { accompanimentVoicing, type KeyChord } from '../../harmony';
+  import type { KeyChord } from '../../harmony';
   import { play } from '../../notes';
   import { judgeSung, LISTEN_MS, type TimedReading, type Verdict } from '../../pitch/judge';
   import { mic, openMic, QUIET_LEVEL } from '../../pitch/mic';
@@ -14,8 +14,7 @@
     FN_NAME,
     makeChordToneQuestion,
     nameOf,
-    pcOf,
-    fnsOf,
+    singPrompt,
     type ChordToneQuestion,
     type ToneStats
   } from '../../teacher/earQuestions';
@@ -96,29 +95,13 @@
     phase = 'prompting';
     let seconds = 0;
     try {
-      seconds = await play([
-        { notes: accompanimentVoicing(q.chord).chord, after: 0, duration: 1.2 },
-        { notes: [q.ref], after: 1.4, duration: 1.4 },
-        ...(askedOn?.guide ? guide(q) : [])
-      ]);
+      seconds = await play(singPrompt(q));
     } catch {
       seconds = 0;
     }
     // Listening starts once the reference has died away, so the piano is not
     // heard as you. On the echo step the reference is the answer, so this matters.
     later(() => (micOk ? listen(q) : (phase = 'self-check')), seconds * 1000 + 400);
-  }
-
-  /** The chord tones from the reference to the target, played as a run, then the reference again. */
-  function guide(q: ChordToneQuestion) {
-    const pcs = fnsOf(q.chord).map((fn) => pcOf(q.chord, fn));
-    const step = q.target > q.ref ? 1 : -1;
-    const path: number[] = [];
-    for (let m = q.ref + step; m !== q.target + step; m += step) if (pcs.includes(((m % 12) + 12) % 12)) path.push(m);
-    return [
-      ...path.map((m, i) => ({ notes: [m], after: i === 0 ? 1.6 : 0.6, duration: 0.6 })),
-      { notes: [q.ref], after: 1.2, duration: 1.2 }
-    ];
   }
 
   function listen(q: ChordToneQuestion) {

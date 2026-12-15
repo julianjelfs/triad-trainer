@@ -133,3 +133,12 @@ function echoQuestion(chords: KeyChord[], range: VoiceRange, rng: Rng): ChordTon
   if (!options.length) throw new Error('No chord-tone question fits this range');
   return options[Math.floor(rng() * options.length)];
 }
+
+/**
+ * What the sing drill plays before you sing: the reference, alone. Never the
+ * target, or the drill turns into copying (the echo step aside, where the
+ * reference is the target by design).
+ */
+export function singPrompt(q: ChordToneQuestion): { notes: number[]; after: number; duration: number }[] {
+  return [{ notes: [q.ref], after: 0, duration: 1.2 }];
+}

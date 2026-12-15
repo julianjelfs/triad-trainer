@@ -24,30 +24,17 @@ export interface Rung {
   echo?: boolean;
   /** The same tone an octave away may be the target. */
   octaves?: boolean;
-  /** Play the way from the reference to the target before you sing. */
-  guide?: boolean;
 }
 
 export const SING_RUNGS: Rung[] = [
   { id: 'echo', goal: 'Sing back the note you hear.', from: 'root', directions: ['up'], echo: true },
-  {
-    id: 'root-up-guided',
-    goal: 'From the root, up to the 3rd or 5th. You hear the way first.',
-    from: 'root',
-    directions: ['up'],
-    guide: true
-  },
   { id: 'root-up', goal: 'From the root, up to the 3rd or 5th.', from: 'root', directions: ['up'] },
   { id: 'any-up', goal: 'From any chord tone, up to another.', from: 'any', directions: ['up'] },
-  {
-    id: 'root-down-guided',
-    goal: 'From the root, down to the 5th or 3rd. You hear the way first.',
-    from: 'root',
-    directions: ['down'],
-    guide: true
-  },
+  { id: 'root-down', goal: 'From the root, down to the 5th or 3rd.', from: 'root', directions: ['down'] },
   { id: 'any-down', goal: 'From any chord tone, down to another.', from: 'any', directions: ['down'] },
-  { id: 'mixed', goal: 'Any tone, either way, octaves too.', from: 'any', directions: ['up', 'down'], octaves: true }
+  // No octave questions in singing: the judge takes any octave, so "the root
+  // above" from a root would pass by singing back what you heard.
+  { id: 'mixed', goal: 'Any tone, either way.', from: 'any', directions: ['up', 'down'] }
 ];
 
 export const EAR_RUNGS: Rung[] = [

@@ -5,7 +5,8 @@ import {
   LISTEN_RANGE,
   makeChordToneQuestion,
   pcOf,
-  placements
+  placements,
+  singPrompt
 } from './earQuestions';
 import { EAR_RUNGS, SING_RUNGS, WINDOW, rungsFor, type Mode } from './ladder';
 import { planSession } from './planner';
@@ -139,6 +140,17 @@ describe('the ladder', () => {
     const progress = deriveProgress([...practiceDays(FOCUSES[0].minDays), exit('2026-12-20')], '2026-12-21');
     expect(progress.focus.id).toBe('f2');
     expect(progress.climbs.sing.rung).toBe(1);
+  });
+
+  it('I13: the sing prompt never plays the note you are asked to sing (the echo step aside)', () => {
+    const lesson = lessonFor(FOCUSES[0], 1);
+    for (const rung of SING_RUNGS.filter((r) => !r.echo)) {
+      for (let i = 0; i < 40; i++) {
+        const q = makeChordToneQuestion({ chords: lesson.earChords, range: { low: 43, high: 64 }, stats: {}, rung });
+        const played = singPrompt(q).flatMap((s) => s.notes);
+        expect(played.map((m) => m % 12)).not.toContain(q.target % 12);
+      }
+    }
   });
 
   it('every question asked on a rung is one that rung allows', () => {

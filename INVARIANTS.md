@@ -16,5 +16,6 @@ What teacher mode must keep true, and the check that fails if it breaks. The pla
 | 10 | The ported All Ears weighting holds: under four attempts weighs 1.4, otherwise `1 + 2.6 * (1 - accuracy)^1.2`, and a pick always comes from the given pool. | `frontend/src/lib/ear/questions.test.ts` "I5" to "I7" |
 | 11 | The built app links its manifest and registers its service worker, so it installs and opens offline. | `frontend/scripts/check-build.mjs`, run by `npm run build` |
 | 12 | A drill starts on the easiest step (sing a note back; hear root up to the 3rd or 5th), only asks questions its step allows, and the exit test waits until both ladders reach the top as well as the days. | `teacher.test.ts` "I12" and the ladder tests beside it |
+| 13 | The sing prompt plays only the reference before you sing, never the note you are asked to sing (except on the echo step, where they are the same note). | `teacher.test.ts` "I13" |
 
 The All Ears tests under `frontend/src/lib/ear/` keep their own numbering (I1 to I23) from that repo.
