@@ -17,5 +17,6 @@ What teacher mode must keep true, and the check that fails if it breaks. The pla
 | 11 | The built app links its manifest and registers its service worker, so it installs and opens offline. | `frontend/scripts/check-build.mjs`, run by `npm run build` |
 | 12 | A drill starts on the easiest step (sing a note back; hear the 3rd or 5th above a chord), only asks questions its step allows and offers its answer as a button, and the exit test waits until both ladders reach the top as well as the days. | `teacher.test.ts` "I12" and the ladder tests beside it |
 | 13 | The sing prompt plays only the reference before you sing, never the note you are asked to sing (except on the echo step, where they are the same note). | `teacher.test.ts` "I13" |
+| 14 | Skipping a block during a lesson records nothing for it unless it had already run a minute, so a skipped part never makes a practice day. | `session.svelte.test.ts` "I14" |
 
 The All Ears tests under `frontend/src/lib/ear/` keep their own numbering (I1 to I23) from that repo.

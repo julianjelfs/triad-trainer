@@ -49,12 +49,16 @@
   <section class="done">
     <h1 class="headline">That's today.</h1>
     <p>
-      {lesson.focus.title}: day {lesson.day} done.
-      {#if progress.exitDue}
-        You've put in the days for this focus, so next time starts with its exit test.
-      {:else if progress.practiceDays < lesson.focus.minDays}
-        {lesson.focus.minDays - progress.practiceDays} more day{lesson.focus.minDays - progress.practiceDays === 1 ? '' : 's'}
-        before the exit test.
+      {#if !progress.practisedToday}
+        Nothing counted today: every part was skipped or ended in under a minute.
+      {:else}
+        {lesson.focus.title}: day {lesson.day} done.
+        {#if progress.exitDue}
+          You've put in the days for this focus, so next time starts with its exit test.
+        {:else if progress.practiceDays < lesson.focus.minDays}
+          {lesson.focus.minDays - progress.practiceDays} more day{lesson.focus.minDays - progress.practiceDays === 1 ? '' : 's'}
+          before the exit test.
+        {/if}
       {/if}
     </p>
     <button type="button" class="pill solid" onclick={onClose}>Back to today</button>
@@ -74,6 +78,7 @@
       {:else}
         <button type="button" class="pill" onclick={() => runner.pause()}>Pause</button>
       {/if}
+      <button type="button" class="pill" onclick={() => runner.skip()}>Skip</button>
       <button type="button" class="pill" onclick={() => runner.end()}>End</button>
     </div>
     <div class="meter" aria-hidden="true">

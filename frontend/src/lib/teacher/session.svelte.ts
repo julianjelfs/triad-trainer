@@ -64,12 +64,24 @@ export class SessionRunner {
   }
 
   /** The current block is over; record it and move to the next. */
-  async next() {
+  next() {
+    return this.#advance(true);
+  }
+
+  /**
+   * Leave the current block out (somewhere you can't sing, say) and move on.
+   * Like ending early, it only counts if it had already run long enough.
+   */
+  skip() {
+    return this.#advance(this.#spent >= COUNTS_AFTER_S);
+  }
+
+  async #advance(record: boolean) {
     const block = this.block;
     if (!block || this.#advancing) return;
     this.#advancing = true;
     try {
-      await this.#record(block, Math.round(this.#spent));
+      if (record) await this.#record(block, Math.round(this.#spent));
     } finally {
       this.#advancing = false;
     }
