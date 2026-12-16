@@ -40,7 +40,7 @@
 
   let current = $derived(rung ?? EAR_RUNGS[teacherLog.progress.climbs.listen.rung]);
   /** The rung the question on screen was asked on. */
-  let askedOn = $state<EarRung | null>(null);
+  let askedOn = $state.raw<EarRung | null>(null);
   /** Set on the first question after the ladder moves, so the change is said where you can read it. */
   let moved = $state<{ up: boolean; goal: string } | null>(null);
 

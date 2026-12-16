@@ -13,11 +13,13 @@ singing range. After that it makes every choice. Each day is up to four
 blocks, timed to your budget:
 
 - **Sing chord tones.** It plays one note, a chord tone, and tells you which other
-  tone to sing. It never plays the answer first, only after. The mic
-  judges the note: hold it for 400 ms within half a semitone, in any octave.
-  It smooths out vibrato and the odd dropped frame. If it can't hear you it
-  says whether the mic heard nothing or heard no steady note, and doesn't
-  count it. No mic means you mark yourself.
+  tone to sing. It never plays the answer first, only after. Nothing is
+  timed: hum your way to it and replay the note as often as you like, and the
+  mic ignores you until you press **Ready to sing** (or Enter). Then hold your
+  answer for 400 ms within half a semitone, in any octave. A wrong note held
+  for a second and a half is a miss. Silence never is. **Don't know** plays
+  the answer and counts as a miss. The judge smooths out vibrato and the odd
+  dropped frame. No mic means you mark yourself.
 - **Chord tones by ear.** A chord, then one note. Name which tone of the
   chord it is. An E below a C chord is still the 3rd, so the drill asks for
   the tone, not the interval. (Naming the interval, "a minor 6th down", is
@@ -29,11 +31,12 @@ blocks, timed to your budget:
   back and tick what you heard.
 
 Singing and ear work climb a ladder. Singing starts with echoing a note
-back, then root up to the 3rd or 5th, and works up to any tone in either
+back, then root up to the 3rd or 5th, then from those back to the root, and works up to any tone in either
 direction. The ear drill starts with a note above the chord that is the 3rd
 or the 5th, then adds the root, then puts the note below the chord, and
 ends with notes anywhere across two octaves. Seven right out of the last eight moves you
-up a step; three or fewer moves you back one. Today shows where both ladders
+up a step; three or fewer moves you back one. In singing, three misses in
+a row also moves you back. Today shows where both ladders
 stand. While you sing, a tuner shows the note it hears and how far you are
 from the target.
 

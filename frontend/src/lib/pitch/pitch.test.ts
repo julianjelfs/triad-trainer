@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOLD_MS, LISTEN_MS, judgeSung, steadiestNote, type TimedReading } from './judge';
+import { HOLD_MS, WRONG_HOLD_MS, judgeSung, steadiestNote, type TimedReading } from './judge';
 import { detectPitch, hzToMidi } from './yin';
 
 const RATE = 48_000;
@@ -75,44 +75,43 @@ describe('sung-note judge', () => {
   const E3 = 52;
 
   it('I5: passes a note held in tune', () => {
-    const verdict = judgeSung(E3, held(E3 + 0.2, 0, HOLD_MS + 80), 800);
+    const verdict = judgeSung(E3, held(E3 + 0.2, 0, HOLD_MS + 80));
     expect(verdict.kind).toBe('pass');
   });
 
   it('I5: fails a note held more than 50 cents off', () => {
-    const readings = held(E3 + 0.6, 0, 2000);
-    expect(judgeSung(E3, readings, 2000).kind).toBe('pending');
-    expect(judgeSung(E3, readings, LISTEN_MS)).toMatchObject({ kind: 'fail' });
+    expect(judgeSung(E3, held(E3 + 0.6, 0, WRONG_HOLD_MS - 200)).kind).toBe('pending');
+    expect(judgeSung(E3, held(E3 + 0.6, 0, WRONG_HOLD_MS + 200)).kind).toBe('fail');
   });
 
   it('I5: passes the right note in another octave', () => {
-    expect(judgeSung(E3, held(E3 + 12, 0, 800), 800).kind).toBe('pass');
-    expect(judgeSung(E3, held(E3 - 12, 0, 800), 800).kind).toBe('pass');
+    expect(judgeSung(E3, held(E3 + 12, 0, 800)).kind).toBe('pass');
+    expect(judgeSung(E3, held(E3 - 12, 0, 800)).kind).toBe('pass');
   });
 
   it('I5: passes a real voice: vibrato, a little flat, dropouts and octave slips', () => {
-    expect(judgeSung(E3, sung(E3, 0, 1500), 1500).kind).toBe('pass');
+    expect(judgeSung(E3, sung(E3, 0, 1500)).kind).toBe('pass');
   });
 
-  it('I5: a real voice on the wrong note is a miss, not unheard', () => {
-    const verdict = judgeSung(E3, sung(E3 + 2, 0, LISTEN_MS), LISTEN_MS);
+  it('I5: a real voice on the wrong note is a miss', () => {
+    const verdict = judgeSung(E3, sung(E3 + 2, 0, 3000));
     expect(verdict.kind).toBe('fail');
     if (verdict.kind === 'fail') expect(Math.round(verdict.heard)).toBe(E3 + 2);
   });
 
-  it("I5: says it couldn't hear, rather than wrong, when nothing clear came through", () => {
-    expect(judgeSung(E3, held(null, 0, LISTEN_MS), LISTEN_MS).kind).toBe('unheard');
+  it('I5: silence is never an answer, however long it lasts', () => {
+    expect(judgeSung(E3, held(null, 0, 60_000)).kind).toBe('pending');
   });
 
   it('does not pass a slide that only passes through the target', () => {
     const slide: TimedReading[] = [];
     for (let t = 0; t <= 1200; t += 40) slide.push({ t, midi: E3 - 3 + (t / 1200) * 6 });
-    expect(judgeSung(E3, slide, LISTEN_MS).kind).not.toBe('pass');
+    expect(judgeSung(E3, slide).kind).not.toBe('pass');
   });
 
   it('passes a note that settles onto the target after a scoop', () => {
     const readings = [...held(E3 - 1, 0, 200), ...held(E3, 240, 240 + HOLD_MS + 240)];
-    expect(judgeSung(E3, readings, 1100).kind).toBe('pass');
+    expect(judgeSung(E3, readings).kind).toBe('pass');
   });
 
   it('finds the held note of a real voice for the range check, in its own octave', () => {

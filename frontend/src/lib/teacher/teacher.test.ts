@@ -139,6 +139,14 @@ describe('the ladder', () => {
     expect(elsewhere.climbs.sing.rung).toBe(0);
   });
 
+  it('singing drops back a step after 3 misses in a row', () => {
+    const climbed = answers('sing', 'echo', Array(8).fill(true));
+    const rungAfter = (results: boolean[]) =>
+      deriveProgress([...climbed, ...answers('sing', SING_RUNGS[1].id, results)], 'x').climbs.sing.rung;
+    expect(rungAfter([true, false, false])).toBe(1);
+    expect(rungAfter([true, false, false, false])).toBe(0);
+  });
+
   it('later focuses start past the echo', () => {
     const progress = deriveProgress([...practiceDays(FOCUSES[0].minDays), exit('2026-12-20')], '2026-12-21');
     expect(progress.focus.id).toBe('f2');
@@ -179,6 +187,10 @@ describe('the ladder', () => {
         if (rung.from === 'root') expect(q.refFn).toBe('root');
         expect(rung.directions).toContain(q.direction);
         if (!rung.octaves) expect(q.targetFn).not.toBe(q.refFn);
+        if (rung.home) {
+          expect(q.targetFn).toBe('root');
+          expect(Math.abs(q.target - q.ref)).toBeLessThanOrEqual(6);
+        }
       }
     }
   });

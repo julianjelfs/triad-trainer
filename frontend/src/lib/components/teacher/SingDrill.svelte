@@ -2,12 +2,16 @@
   /**
    * Sing chord tones. A reference tone sounds, on its own, and you sing another
    * tone of its chord above or below it, as far as your rung of the ladder
-   * asks: at the bottom you only sing the reference back. The mic decides;
-   * without one, you sing, hear the answer, and say how you did.
+   * asks: at the bottom you only sing the reference back.
+   *
+   * Nothing is timed. After the reference you can hum your way to the answer
+   * for as long as you like with the mic ignored; it only judges once you say
+   * you are ready. "Don't know" plays the answer and counts as a miss.
+   * Without a mic, you sing, hear the answer, and say how you did.
    */
   import type { KeyChord } from '../../harmony';
   import { play, stopAll } from '../../notes';
-  import { judgeSung, LISTEN_MS, type TimedReading, type Verdict } from '../../pitch/judge';
+  import { judgeSung, type TimedReading, type Verdict } from '../../pitch/judge';
   import { mic, openMic, QUIET_LEVEL } from '../../pitch/mic';
   import { noteWithOctave } from '../../pitch/yin';
   import {
@@ -55,7 +59,7 @@
 
   let current = $derived(rung ?? SING_RUNGS[teacherLog.progress.climbs.sing.rung]);
   /** The rung the question on screen was asked on. */
-  let askedOn = $state<Rung | null>(null);
+  let askedOn = $state.raw<Rung | null>(null);
   /** Set on the first question after the ladder moves, so the change is said where you can read it. */
   let moved = $state<{ up: boolean; goal: string } | null>(null);
 
@@ -64,12 +68,13 @@
     askedOn = rung;
   }
 
-  type Phase = 'starting' | 'prompting' | 'listening' | 'self-check' | 'result';
+  type Phase = 'starting' | 'prompting' | 'working' | 'listening' | 'self-check' | 'result';
 
   let phase = $state<Phase>('starting');
   let question = $state<ChordToneQuestion | null>(null);
   let verdict = $state<Verdict | null>(null);
   let selfOk = $state<boolean | null>(null);
+  let gaveUp = $state(false);
   let hearing = $state<number | null>(null);
   let level = $state(0);
   /** Last few readings, for a steadier needle. */
@@ -83,11 +88,15 @@
 
   /** Frames this question loud enough to be a voice; none means the mic hears nothing. */
   let loudFrames = $state(0);
+  let listenedMs = $state(0);
+  let micSilent = $derived(listenedMs > 5000 && loudFrames < 10);
 
   const READ_EVERY_MS = 40;
   const NEXT_AFTER_MS = 1600;
+  /** Readings kept for the judge: the last four seconds. */
+  const KEEP_READINGS = 100;
 
-  let directionWord = $derived(question?.direction === 'up' ? 'above' : 'below');
+  let directionWord = $derived(question?.direction === 'up' ? 'up' : 'down');
 
   function later(fn: () => void, ms: number) {
     if (pending) clearTimeout(pending);
@@ -110,15 +119,17 @@
       interrupted ??= () => void prompt(q);
       return;
     }
-    // Listening starts once the reference has died away, so the piano is not
-    // heard as you. On the echo step the reference is the answer, so this matters.
-    later(() => (micOk ? listen(q) : (phase = 'self-check')), seconds * 1000 + 400);
+    // You can only say you are ready once the reference has died away, so the
+    // piano is not heard as you. On the echo step it would pass for you.
+    later(() => (phase = micOk ? 'working' : 'self-check'), seconds * 1000 + 400);
   }
 
   function listen(q: ChordToneQuestion) {
     phase = 'listening';
     const readings: TimedReading[] = [];
     loudFrames = 0;
+    listenedMs = 0;
+    hearing = null;
     recent = [];
     const started = performance.now();
     stopListening();
@@ -129,20 +140,15 @@
       recent = [...recent, midi].slice(-5);
       hearing = steady(recent);
       if (mic.level >= QUIET_LEVEL) loudFrames += 1;
+      listenedMs = t;
       readings.push({ t, midi });
-      const result = judgeSung(q.target, readings, t);
+      if (readings.length > KEEP_READINGS) readings.shift();
+      const result = judgeSung(q.target, readings);
       if (result.kind !== 'pending') {
         stopListening();
         settle(q, result);
       }
     }, READ_EVERY_MS);
-    // Belt and braces: never listen for ever.
-    later(() => {
-      if (phase === 'listening') {
-        stopListening();
-        settle(q, judgeSung(q.target, readings, LISTEN_MS));
-      }
-    }, LISTEN_MS + 500);
   }
 
   /** Median of the clear readings, folded round the newest so an octave slip does not swing the needle. */
@@ -162,7 +168,6 @@
   function settle(q: ChordToneQuestion, result: Verdict) {
     verdict = result;
     phase = 'result';
-    if (result.kind === 'unheard') return;
     count(q, result.kind === 'pass');
     void play([{ notes: [q.target], after: 0, duration: 1.4 }]);
     if (result.kind === 'pass') later(next, NEXT_AFTER_MS);
@@ -176,6 +181,20 @@
       correct: (stats[q.key]?.correct ?? 0) + (ok ? 1 : 0)
     };
     void teacherLog.record({ type: 'answer', focus, mode: 'sing', key: q.key, rung: askedOn?.id, ok });
+  }
+
+  function ready() {
+    if (question && phase === 'working') listen(question);
+  }
+
+  /** Hear the answer instead of singing it. A miss, so the ladder can drop back. */
+  function giveUp() {
+    if (!question || (phase !== 'working' && phase !== 'listening')) return;
+    stopListening();
+    gaveUp = true;
+    phase = 'result';
+    count(question, false);
+    void play([{ notes: [question.target], after: 0, duration: 1.4 }]);
   }
 
   function reveal() {
@@ -202,19 +221,16 @@
     }
     verdict = null;
     selfOk = null;
+    gaveUp = false;
     hearing = null;
     askOn(current);
     question = makeChordToneQuestion({ chords, range: voice, stats, rung: current });
     void prompt(question);
   }
 
-  function retry() {
-    if (question) void prompt(question);
-  }
-
-  /** Hear the reference again. Listening stops while it plays and starts afresh after, so the piano is never heard as you. */
+  /** Hear the reference again. Anything sung so far is dropped, and you are back to working it out. */
   function replay() {
-    if (!question || (phase !== 'listening' && phase !== 'self-check')) return;
+    if (!question || (phase !== 'working' && phase !== 'listening' && phase !== 'self-check')) return;
     stopListening();
     hearing = null;
     void prompt(question);
@@ -252,6 +268,10 @@
 
   function onKey(event: KeyboardEvent) {
     if (paused) return;
+    if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
+      ready();
+      return;
+    }
     if (event.key !== ' ' || event.target instanceof HTMLInputElement) return;
     event.preventDefault();
     replay();
@@ -284,21 +304,30 @@
       {#if askedOn?.echo}
         That's <b>{nameOf(question.chord, 'root')}</b>. Sing it back, in any octave.
       {:else}
-        That's <b>{nameOf(question.chord, question.refFn)}</b>, the {FN_NAME[question.refFn]} of the
-        {question.chord.name} chord. Sing the
-        <b class="tone {question.targetFn}">{FN_NAME[question.targetFn]} {directionWord}</b> it.
+        You heard <b>{nameOf(question.chord, question.refFn)}</b>, the {FN_NAME[question.refFn]} of the
+        {question.chord.name} chord. Go <b>{directionWord}</b> from {nameOf(question.chord, question.refFn)} to the
+        chord's <b class="tone {question.targetFn}">{FN_NAME[question.targetFn]}</b>, and sing that.
       {/if}
     </p>
 
     <div class="status" aria-live="polite">
       {#if phase === 'prompting'}
         <p>Listen…</p>
+      {:else if phase === 'working'}
+        <p class="free">Take your time. Hum it out if that helps, the mic isn't marking you yet.</p>
+        <button type="button" class="pill solid" onclick={ready}>Ready to sing</button>
+        <button type="button" class="pill" onclick={replay}>Hear it again</button>
+        <button type="button" class="pill" onclick={giveUp}>Don't know</button>
       {:else if phase === 'listening'}
         <p class="listening">
           <span class="dot" aria-hidden="true"></span>
-          Sing and hold it.
+          Sing your answer and hold it.
         </p>
         <button type="button" class="pill" onclick={replay}>Hear it again</button>
+        <button type="button" class="pill" onclick={giveUp}>Don't know</button>
+        {#if micSilent}
+          <p>The mic hears almost nothing. Sing louder or get closer.</p>
+        {/if}
         {#if meter}
           <PitchMeter midi={hearing} target={question.target} {level} />
         {:else if hearing !== null}
@@ -316,15 +345,9 @@
           {noteWithOctave(question.target)}. Here it is.
         </p>
         <button type="button" class="pill solid" onclick={next}>Next</button>
-      {:else if phase === 'result' && verdict?.kind === 'unheard'}
-        <p class="verdict">
-          {#if loudFrames < 10}
-            The mic heard almost nothing. Sing louder or get closer. That doesn't count against you.
-          {:else}
-            Heard you, but no steady note. Hold one note for a second. That doesn't count against you.
-          {/if}
-        </p>
-        <button type="button" class="pill solid" onclick={retry}>Try again</button>
+      {:else if phase === 'result' && gaveUp}
+        <p class="verdict">It was {noteWithOctave(question.target)}. Here it is.</p>
+        <button type="button" class="pill solid" onclick={next}>Next</button>
       {:else if phase === 'result'}
         <p>Were you right?</p>
         <div class="self">
@@ -411,6 +434,11 @@
 
   .status p {
     margin: 0;
+  }
+
+  /* On its own line, so the three buttons stay together. */
+  .status .free {
+    flex-basis: 100%;
   }
 
   .listening {

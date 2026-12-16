@@ -10,7 +10,8 @@
  * where the note falls: above the chord, below it, or further off.
  *
  * You move up a step after STEP_UP of your last WINDOW answers on it are
- * right, and back down one after STEP_DOWN or fewer. Each focus keeps its own
+ * right, and back down one after STEP_DOWN or fewer. Singing also drops back
+ * after MISSES_DOWN misses in a row: a step you cannot do teaches little. Each focus keeps its own
  * ladder, worked out from the answer events like everything else, so it
  * survives reloads and agrees across devices. Later focuses skip the echo.
  */
@@ -33,6 +34,8 @@ export interface Rung extends Step {
   directions: Direction[];
   /** Sing the reference itself back. */
   echo?: boolean;
+  /** Only questions whose answer is the root, by the shorter way. */
+  home?: boolean;
   /** The same tone an octave away may be the target. */
   octaves?: boolean;
 }
@@ -40,6 +43,7 @@ export interface Rung extends Step {
 export const SING_RUNGS: Rung[] = [
   { id: 'echo', goal: 'Sing back the note you hear.', from: 'root', directions: ['up'], echo: true },
   { id: 'root-up', goal: 'From the root, up to the 3rd or 5th.', from: 'root', directions: ['up'] },
+  { id: 'home', goal: 'From the 3rd or 5th, home to the nearest root.', from: 'any', directions: ['up', 'down'], home: true },
   { id: 'any-up', goal: 'From any chord tone, up to another.', from: 'any', directions: ['up'] },
   { id: 'root-down', goal: 'From the root, down to the 5th or 3rd.', from: 'root', directions: ['down'] },
   { id: 'any-down', goal: 'From any chord tone, down to another.', from: 'any', directions: ['down'] },
@@ -68,6 +72,7 @@ export const EAR_RUNGS: EarRung[] = [
 export const WINDOW = 8;
 export const STEP_UP = 7;
 export const STEP_DOWN = 3;
+export const MISSES_DOWN = 3;
 
 export type Mode = AnswerEvent['mode'];
 
@@ -95,7 +100,8 @@ export function climb(state: Climb, mode: Mode, rungId: string | undefined, ok: 
   if (recent.length === WINDOW && right >= STEP_UP && state.rung < rungs.length - 1) {
     return { rung: state.rung + 1, recent: [] };
   }
-  if (recent.length === WINDOW && right <= STEP_DOWN && state.rung > 0) {
+  const stuck = mode === 'sing' && recent.length >= MISSES_DOWN && !recent.slice(-MISSES_DOWN).some(Boolean);
+  if ((stuck || (recent.length === WINDOW && right <= STEP_DOWN)) && state.rung > 0) {
     return { rung: state.rung - 1, recent: [] };
   }
   return { rung: state.rung, recent };
@@ -112,6 +118,7 @@ export function onRung(q: ChordToneQuestion, rung: Rung): boolean {
   if (!rung.directions.includes(q.direction)) return false;
   if (rung.echo) return false; // echo questions are made separately
   if (q.refFn === q.targetFn && !rung.octaves) return false;
+  if (rung.home && (q.targetFn !== 'root' || Math.abs(q.target - q.ref) > 6)) return false;
   return true;
 }
 

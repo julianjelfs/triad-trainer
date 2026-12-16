@@ -8,7 +8,7 @@ What teacher mode must keep true, and the check that fails if it breaks. The pla
 | 2 | A focus never unlocks unless its minimum practice days are met and a passing exit test is recorded with scores that really pass. | `teacher.test.ts` "I2" (four cases) |
 | 3 | Every ear question plays the chord it names, then the chord tone its answer names, in the band (above, below, or an octave up) it states. Every sing question's target is the tone it names, on the side it states. | `teacher.test.ts` "I3" (both) |
 | 4 | Every sing question's reference and target lie inside the stored voice range. | `teacher.test.ts` "I4" |
-| 5 | The sung-note judge passes the right note in any octave, including a real voice with vibrato, dropouts and octave slips; fails a note held more than 50 cents off; and says it couldn't hear rather than wrong when nothing clear came through. | `frontend/src/lib/pitch/pitch.test.ts` "I5" |
+| 5 | The sung-note judge passes the right note in any octave, including a real voice with vibrato, dropouts and octave slips; fails a wrong note (more than 50 cents off) only once it is held; and never counts silence as an answer, however long it lasts. | `frontend/src/lib/pitch/pitch.test.ts` "I5" |
 | 6 | Every chord in every lesson with a fret window has a whole shape inside that window. | `teacher.test.ts` "I6" |
 | 7 | Pushing the same event to the Pi more than once stores it once. | `log.svelte.test.ts` "I7"; `backend/tests/test_teacher.py` I7 |
 | 8 | Events recorded offline survive a reload and reach the Pi on the next sync, including events built from component state. | `frontend/src/lib/teacher/log.svelte.test.ts` "I8" (two cases) |

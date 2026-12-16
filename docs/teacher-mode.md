@@ -95,7 +95,7 @@ The app asks how long I can practise once, at first launch, along with a voice r
 2. A focus is never unlocked unless both its minimum practice days are met and its exit test is recorded as passed.
 3. Every ear question's target pitch class is the chord tone named by its answer, and the target lies on the stated side (above or below) of the reference.
 4. Every sing question's target lies inside the stored voice range.
-5. The sung-note judge fails a pitch held more than 50 cents off target or in the wrong octave, and reports "couldn't hear" rather than "wrong" when confidence is low.
+5. The sung-note judge fails a pitch held more than 50 cents off target, accepts any octave, and never counts silence or unsteady sound as an answer.
 6. Every shape the fretboard shows for a focus with a fret window lies entirely inside that window.
 7. Pushing the same progress event to the Pi more than once stores it once.
 8. Events recorded while offline survive a reload and reach the Pi on the next successful sync.
