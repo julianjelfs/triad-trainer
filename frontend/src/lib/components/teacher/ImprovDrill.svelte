@@ -7,7 +7,7 @@
    */
   import { chordShapes } from '../../music';
   import { windowTones } from '../../teacher/neck';
-  import { mic, openMic } from '../../pitch/mic';
+  import { closeMic, mic, openMic } from '../../pitch/mic';
   import { chosenInstrument } from '../../notes';
   import { Comper } from '../../state/comper.svelte';
   import { CHECKLIST, type Lesson } from '../../teacher/curriculum';
@@ -39,9 +39,11 @@
   );
   let extras = $derived(windowTones(chord, lesson.window));
 
+  const micHolder = {};
+
   onMount(async () => {
     void comper.start({ chords: lesson.chords, bpm: lesson.bpm, instrument: chosenInstrument() });
-    recording = await openMic();
+    recording = await openMic(micHolder);
     if (recording && phase === 'playing') mic.record(keepSeconds);
   });
 
@@ -52,6 +54,7 @@
   function stopPlaying() {
     comper.stop();
     take = recording ? mic.stopRecording() : null;
+    closeMic(micHolder);
     if (take) takeUrl = URL.createObjectURL(take);
     phase = 'listening';
   }
@@ -62,7 +65,7 @@
 
   onDestroy(() => {
     comper.stop();
-    mic.stopRecording();
+    closeMic(micHolder);
     if (takeUrl) URL.revokeObjectURL(takeUrl);
   });
 </script>

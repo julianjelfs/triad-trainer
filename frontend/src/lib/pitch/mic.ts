@@ -140,18 +140,42 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Blob {
 
 export const mic = new Mic();
 
+/** Who is using the mic now. The browser shows it as live until the last of them lets go. */
+const holders = new Set<object>();
+/** The one request in flight, shared so that two askers never open two streams. */
+let starting: Promise<void> | null = null;
+
+function stopIfUnheld() {
+  if (!holders.size) mic.stop();
+}
+
 /**
- * Opens the mic, or gives up after `ms`: a permission prompt nobody answers
- * should not leave a drill hanging. True if the mic is open.
+ * Opens the mic for `holder`, or gives up after `ms`: a permission prompt
+ * nobody answers should not leave a drill hanging. True if the mic is open.
+ * Whoever opens it must call `closeMic` with the same holder when done.
  */
-export async function openMic(ms = 8000): Promise<boolean> {
+export async function openMic(holder: object, ms = 8000): Promise<boolean> {
+  holders.add(holder);
+  starting ??= mic.start().finally(() => (starting = null));
+  // Permission can arrive after the asker has given up or gone.
+  const started = starting.then(stopIfUnheld);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      mic.start(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+      started,
+      new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), ms)))
     ]);
-    return mic.open;
+    return mic.open && holders.has(holder);
   } catch {
+    holders.delete(holder);
     return false;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** Lets go of the mic, which turns off once nobody holds it. Safe to call twice, or before it has opened. */
+export function closeMic(holder: object) {
+  holders.delete(holder);
+  stopIfUnheld();
 }

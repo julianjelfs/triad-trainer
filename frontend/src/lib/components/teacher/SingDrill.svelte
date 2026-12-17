@@ -12,7 +12,7 @@
   import type { KeyChord } from '../../harmony';
   import { play, stopAll } from '../../notes';
   import { judgeSung, type TimedReading, type Verdict } from '../../pitch/judge';
-  import { mic, openMic, QUIET_LEVEL } from '../../pitch/mic';
+  import { closeMic, mic, openMic, QUIET_LEVEL } from '../../pitch/mic';
   import { noteWithOctave } from '../../pitch/yin';
   import {
     FN_NAME,
@@ -277,14 +277,17 @@
     replay();
   }
 
+  const micHolder = {};
+
   onMount(async () => {
-    micOk = await openMic();
+    micOk = await openMic(micHolder);
     if (!done) next();
   });
 
   onDestroy(() => {
     done = true;
     stopListening();
+    closeMic(micHolder);
     if (pending) clearTimeout(pending);
   });
 </script>

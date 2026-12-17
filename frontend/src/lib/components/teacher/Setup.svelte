@@ -4,7 +4,7 @@
    * voice sits. Both can be changed later from Today's settings.
    */
   import { steadiestNote, type TimedReading } from '../../pitch/judge';
-  import { mic, openMic } from '../../pitch/mic';
+  import { closeMic, mic, openMic } from '../../pitch/mic';
   import { noteWithOctave } from '../../pitch/yin';
   import { teacherLog } from '../../teacher/log.svelte';
   import { BUDGETS, type Budget, type VoiceRange } from '../../teacher/types';
@@ -37,9 +37,11 @@
   let problem = $state('');
   let timer: ReturnType<typeof setInterval> | null = null;
 
+  const micHolder = {};
+
   async function capture(which: 'low' | 'high') {
     problem = '';
-    if (!(await openMic())) {
+    if (!(await openMic(micHolder))) {
       problem = "The microphone isn't available. Pick the nearest voice below instead.";
       return;
     }
@@ -66,6 +68,7 @@
   function stop() {
     if (timer) clearInterval(timer);
     timer = null;
+    closeMic(micHolder);
     listening = null;
     hearing = null;
   }

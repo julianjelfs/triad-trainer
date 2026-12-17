@@ -18,5 +18,6 @@ What teacher mode must keep true, and the check that fails if it breaks. The pla
 | 12 | A drill starts on the easiest step (sing a note back; hear the 3rd or 5th above a chord), only asks questions its step allows and offers its answer as a button, and the exit test waits until both ladders reach the top as well as the days. | `teacher.test.ts` "I12" and the ladder tests beside it |
 | 13 | The sing prompt plays only the reference before you sing, never the note you are asked to sing (except on the echo step, where they are the same note). | `teacher.test.ts` "I13" |
 | 14 | Skipping a block during a lesson records nothing for it unless it had already run a minute, so a skipped part never makes a practice day. | `session.svelte.test.ts` "I14" |
+| 15 | The mic is off whenever no drill is using it, including when permission arrives after the drill has gone. | `frontend/src/lib/pitch/mic.test.ts` "I15" (two cases) |
 
 The All Ears tests under `frontend/src/lib/ear/` keep their own numbering (I1 to I22) from that repo. Its I23 (the instrument is not part of what is tested) went when the sound became one shared setting outside the ear config.
