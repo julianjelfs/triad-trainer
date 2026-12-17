@@ -3,15 +3,19 @@
  * Pure functions, like `music.ts`. Comping's audio and screen both read from
  * here, and learning mode borrows the spelling.
  */
+import { chordTones } from './music';
 import type { ChordTone, Quality, Tonality } from './types';
+
+/** Major is a semitone under the octave (Cmaj7), minor a whole tone (C7, Cm7). */
+export type Seventh = 'major' | 'minor';
 
 export interface ProgressionChord {
   /** Scale degree, 0 = tonic. */
   degree: number;
   quality: Quality;
   bars: number;
-  /** A dominant 7th on top of the (major) triad. */
-  seventh?: boolean;
+  /** The 7th on top of the triad, if there is one. */
+  seventh?: Seventh;
 }
 
 export interface Progression {
@@ -26,13 +30,13 @@ export interface KeyChord {
   root_pc: number;
   quality: Quality;
   bars: number;
-  /** Roman numeral, upper case for major, lower for minor. */
+  /** Roman numeral, upper case for major, lower for minor and diminished. */
   numeral: string;
-  /** Name as a chord symbol: "Bb", "C#m". */
+  /** Name as a chord symbol: "Bb", "C#m", "Dm7", "Bm7b5". */
   name: string;
   /** Each chord tone spelled on its own letter, so F major's IV is Bb, not A#. */
   spelling: Record<ChordTone, string>;
-  /** The flat 7th of a dominant 7th chord, or null for a plain triad. */
+  /** The 7th, or null for a plain triad. */
   seventh: { pc: number; name: string } | null;
 }
 
@@ -57,12 +61,12 @@ export const BEATS_PER_BAR = 4;
 
 const I = (degree: number, bars = 1): ProgressionChord => ({ degree, quality: 'major', bars });
 const m = (degree: number, bars = 1): ProgressionChord => ({ degree, quality: 'minor', bars });
-const V7 = (degree: number, bars = 1): ProgressionChord => ({
-  degree,
-  quality: 'major',
-  bars,
-  seventh: true
-});
+const V7 = (degree: number, bars = 1): ProgressionChord => ({ ...I(degree, bars), seventh: 'minor' });
+const maj7 = (degree: number, bars = 1): ProgressionChord => ({ ...I(degree, bars), seventh: 'major' });
+const m7 = (degree: number, bars = 1): ProgressionChord => ({ ...m(degree, bars), seventh: 'minor' });
+const dim = (degree: number, bars = 1): ProgressionChord => ({ degree, quality: 'diminished', bars });
+/** Half-diminished: a diminished triad with a minor 7th. */
+const m7b5 = (degree: number, bars = 1): ProgressionChord => ({ ...dim(degree, bars), seventh: 'minor' });
 
 export const PROGRESSIONS: Progression[] = [
   { id: 'I-V-vi-IV', name: 'I–V–vi–IV', tonality: 'major', chords: [I(0), I(4), m(5), I(3)] },
@@ -82,7 +86,12 @@ export const PROGRESSIONS: Progression[] = [
   { id: 'i-VI-III-VII', name: 'i–VI–III–VII', tonality: 'minor', chords: [m(0), I(5), I(2), I(6)] },
   { id: 'andalusian', name: 'i–VII–VI–V', tonality: 'minor', chords: [m(0), I(6), I(5), I(4)] },
   { id: 'I-V7', name: 'I–V7 vamp', tonality: 'major', chords: [I(0, 2), V7(4, 2)] },
-  { id: 'I-IV-V7-I', name: 'I–IV–V7–I', tonality: 'major', chords: [I(0), I(3), V7(4), I(0)] }
+  { id: 'I-IV-V7-I', name: 'I–IV–V7–I', tonality: 'major', chords: [I(0), I(3), V7(4), I(0)] },
+  { id: 'Imaj7-IVmaj7', name: 'Imaj7–IVmaj7 vamp', tonality: 'major', chords: [maj7(0, 2), maj7(3, 2)] },
+  { id: 'ii7-V7-Imaj7', name: 'ii7–V7–Imaj7', tonality: 'major', chords: [m7(1), V7(4), maj7(0, 2)] },
+  { id: 'I-viidim', name: 'I–vii° vamp', tonality: 'major', chords: [I(0, 2), dim(6, 2)] },
+  // A ii-V-i in the relative minor: Bm7b5 E7 Am in C.
+  { id: 'viihd7-III7-vi', name: 'viiø7–III7–vi', tonality: 'major', chords: [m7b5(6), V7(2), m(5, 2)] }
 ];
 
 /** Any key but the current one, so a change is always heard. */
@@ -111,24 +120,46 @@ export function chordsInKey(progression: Progression, tonicPc: number): KeyChord
   const scale = progression.tonality === 'major' ? MAJOR_SCALE : NATURAL_MINOR_SCALE;
   const tonicLetter = TONIC_LETTERS[progression.tonality][tonicPc];
 
-  return progression.chords.map(({ degree, quality, bars, seventh: hasSeventh }) => {
+  return progression.chords.map(({ degree, quality, bars, seventh: kind }) => {
     const root_pc = (tonicPc + scale[degree]) % 12;
     const letter = (tonicLetter + degree) % 7;
     const spelling = spellOnLetter(root_pc, quality, letter);
-    const seventh = hasSeventh
-      ? { pc: (root_pc + 10) % 12, name: spellOn((letter + 6) % 7, (root_pc + 10) % 12) }
-      : null;
+    const seventh = kind ? seventhOf(root_pc, letter, kind) : null;
+    const symbol = SYMBOLS[quality][kind ?? 'none'];
     const numeral =
-      (quality === 'major' ? NUMERALS[degree] : NUMERALS[degree].toLowerCase()) +
-      (seventh ? '7' : '');
-    const name = spelling.root + (quality === 'minor' ? 'm' : '') + (seventh ? '7' : '');
+      (quality === 'major' ? NUMERALS[degree] : NUMERALS[degree].toLowerCase()) + symbol.numeral;
+    const name = spelling.root + symbol.name;
     return { root_pc, quality, bars, numeral, name, spelling, seventh };
   });
 }
 
+/** What follows the root's letter, and the numeral, for each kind of chord. */
+const SYMBOLS: Record<Quality, Record<Seventh | 'none', { name: string; numeral: string }>> = {
+  major: {
+    none: { name: '', numeral: '' },
+    minor: { name: '7', numeral: '7' },
+    major: { name: 'maj7', numeral: 'maj7' }
+  },
+  minor: {
+    none: { name: 'm', numeral: '' },
+    minor: { name: 'm7', numeral: '7' },
+    major: { name: 'm(maj7)', numeral: '(maj7)' }
+  },
+  diminished: {
+    none: { name: 'dim', numeral: '°' },
+    minor: { name: 'm7b5', numeral: 'ø7' },
+    major: { name: 'dim(maj7)', numeral: '°(maj7)' }
+  }
+};
+
+function seventhOf(rootPc: number, letter: number, kind: Seventh): { pc: number; name: string } {
+  const pc = (rootPc + (kind === 'major' ? 11 : 10)) % 12;
+  return { pc, name: spellOn((letter + 6) % 7, pc) };
+}
+
 /** Each chord tone spelled on its own letter, stacking thirds from the root's. */
 function spellOnLetter(rootPc: number, quality: Quality, letter: number): Record<ChordTone, string> {
-  const tones = triadTones(rootPc, quality);
+  const tones = chordTones({ root_pc: rootPc, quality });
   return {
     root: spellOn(letter, tones.root),
     third: spellOn((letter + 2) % 7, tones.third),
@@ -140,16 +171,8 @@ function spellOnLetter(rootPc: number, quality: Quality, letter: number): Record
  * A chord on its own, with no key around it, spelled as the key of the same
  * name would spell it: Db major, but C# minor.
  */
-export function chordSpelling(rootPc: number, quality: Quality): Record<ChordTone, string> {
+export function chordSpelling(rootPc: number, quality: Tonality): Record<ChordTone, string> {
   return spellOnLetter(rootPc, quality, TONIC_LETTERS[quality][rootPc]);
-}
-
-function triadTones(rootPc: number, quality: Quality): Record<ChordTone, number> {
-  return {
-    root: rootPc,
-    third: (rootPc + (quality === 'major' ? 4 : 3)) % 12,
-    fifth: (rootPc + 7) % 12
-  };
 }
 
 /** Lowest note of the backing's bass register, C2. */
@@ -160,12 +183,15 @@ export const CHORD_LOW = 48;
 /**
  * What the backing plays for a chord, as MIDI notes: the root alone an octave
  * down, and the triad packed into the octave above it. Everything stays below
- * middle C, under the triads you are playing on top.
+ * middle C, under the triads you are playing on top. A major 7th sits a
+ * semitone from the root, which is mud that low, so there the bass alone has
+ * the root.
  */
 export function accompanimentVoicing(chord: KeyChord): { bass: number; chord: number[] } {
-  const tones = triadTones(chord.root_pc, chord.quality);
-  const pitchClasses = [tones.root, tones.third, tones.fifth];
+  const tones = chordTones(chord);
+  const pitchClasses = [tones.third, tones.fifth];
   if (chord.seventh) pitchClasses.push(chord.seventh.pc);
+  if (chord.seventh?.pc !== (tones.root + 11) % 12) pitchClasses.push(tones.root);
   return {
     bass: BASS_LOW + tones.root,
     chord: pitchClasses

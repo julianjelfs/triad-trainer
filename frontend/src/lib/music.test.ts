@@ -95,8 +95,8 @@ describe('chordShapes', () => {
 
   it('produces the standard movable grips, one per quality, string set and inversion', () => {
     // Every shape here should be a stock close-voiced triad: the same grip for
-    // all twelve roots, just moved up the neck. Twenty-four grips in total, the
-    // ones the CAGED forms are built from. A second pattern showing up for any
+    // all twelve roots, just moved up the neck. The major and
+    // minor ones are what the CAGED forms are built from. A second pattern showing up for any
     // row means a voicing has been invented rather than transposed.
     const expected: Record<string, string> = {
       'major 0 root': '3-2-0',   'major 0 first': '2-0-0',  'major 0 second': '1-1-0',
@@ -106,10 +106,14 @@ describe('chordShapes', () => {
       'minor 0 root': '3-1-0',   'minor 0 first': '1-0-0',  'minor 0 second': '2-2-0',
       'minor 1 root': '3-1-0',   'minor 1 first': '1-0-0',  'minor 1 second': '2-2-0',
       'minor 2 root': '2-0-0',   'minor 2 first': '1-0-1',  'minor 2 second': '1-1-0',
-      'minor 3 root': '2-1-0',   'minor 3 first': '0-0-0',  'minor 3 second': '1-2-0'
+      'minor 3 root': '2-1-0',   'minor 3 first': '0-0-0',  'minor 3 second': '1-2-0',
+      'diminished 0 root': '4-2-0', 'diminished 0 first': '2-0-1', 'diminished 0 second': '1-2-0',
+      'diminished 1 root': '4-2-0', 'diminished 1 first': '2-0-1', 'diminished 1 second': '1-2-0',
+      'diminished 2 root': '3-1-0', 'diminished 2 first': '2-0-2', 'diminished 2 second': '0-1-0',
+      'diminished 3 root': '3-2-0', 'diminished 3 first': '1-0-1', 'diminished 3 second': '0-2-0'
     };
 
-    for (const quality of ['major', 'minor'] as const) {
+    for (const quality of ['major', 'minor', 'diminished'] as const) {
       for (let stringSet = 0; stringSet < 4; stringSet++) {
         for (const inversion of ALL_INVERSIONS) {
           const grips = new Set<string>();

@@ -75,7 +75,7 @@
         <circle cx="12" cy="7.5" r="4.2" fill="var(--mi)" />
         <circle cx="18" cy="17" r="4.2" fill="var(--so)" />
       </svg>
-      Triad Trainer
+      Tonal
     </span>
     <Segmented label="Area" options={AREAS} value={area} onChange={switchArea} />
   </header>

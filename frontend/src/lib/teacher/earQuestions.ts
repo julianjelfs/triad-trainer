@@ -9,6 +9,7 @@
  * on the side it says, it is the tone it says, and it is singable.
  */
 import type { KeyChord } from '../harmony';
+import { chordTones } from '../music';
 import { weight, type Rng } from '../ear/questions';
 import { onRung, type Rung } from './ladder';
 import type { Direction, Fn, VoiceRange } from './types';
@@ -41,10 +42,8 @@ export function fnsOf(chord: KeyChord): Fn[] {
 }
 
 export function pcOf(chord: KeyChord, fn: Fn): number {
-  if (fn === 'root') return chord.root_pc;
-  if (fn === 'third') return (chord.root_pc + (chord.quality === 'major' ? 4 : 3)) % 12;
-  if (fn === 'fifth') return (chord.root_pc + 7) % 12;
-  return chord.seventh?.pc ?? (chord.root_pc + 10) % 12;
+  if (fn === 'seventh') return chord.seventh?.pc ?? (chord.root_pc + 10) % 12;
+  return chordTones(chord)[fn];
 }
 
 /** A tone's name as the key spells it: "E", "Bb". */

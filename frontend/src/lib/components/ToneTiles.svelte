@@ -4,28 +4,31 @@
 
   interface Props {
     spelling: Record<ChordTone, string>;
+    /** The 7th's name, for a chord that has one. */
+    seventh?: string;
     /** The tone the metronome is calling, lifted off the row. */
     active?: ChordTone | null;
   }
 
-  let { spelling, active = null }: Props = $props();
+  let { spelling, seventh, active = null }: Props = $props();
 
-  const TONES: { tone: ChordTone; role: string }[] = [
-    { tone: 'root', role: 'root' },
-    { tone: 'third', role: 'third' },
-    { tone: 'fifth', role: 'fifth' }
-  ];
+  let tiles = $derived([
+    { tone: 'root' as const, name: spelling.root },
+    { tone: 'third' as const, name: spelling.third },
+    { tone: 'fifth' as const, name: spelling.fifth },
+    ...(seventh ? [{ tone: 'seventh' as const, name: seventh }] : [])
+  ]);
 </script>
 
-<ul class="tiles" aria-label="Chord tones">
-  {#each TONES as { tone, role } (tone)}
+<ul class="tiles" class:four={tiles.length === 4} aria-label="Chord tones">
+  {#each tiles as { tone, name } (tone)}
     <li class="tile {tone}" class:active={active === tone}>
       <span class="syllable">{SOLFEGE[tone]}</span>
       <span class="note">
-        {#key spelling[tone]}
-          <b class="name">{spelling[tone]}</b>
+        {#key name}
+          <b class="name">{name}</b>
         {/key}
-        <span class="role">{role}</span>
+        <span class="role">{tone}</span>
       </span>
     </li>
   {/each}
@@ -39,6 +42,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .tiles.four {
+    grid-template-columns: repeat(4, 1fr);
   }
 
   /* A legend, not a poster: syllable and note on one line. */
@@ -67,6 +74,12 @@
   .tile.fifth {
     background: var(--so);
     color: var(--on-so);
+  }
+
+  /* Ink, as on the neck: the 7th is added to the three voices. */
+  .tile.seventh {
+    background: var(--ink);
+    color: var(--paper);
   }
 
   /* The beat's tile rises off the chart, the way a teacher taps one. */
@@ -106,9 +119,18 @@
     }
   }
 
+  /* Four tiles in half the page leave no room for the role beside the note. */
+  .four .role {
+    display: none;
+  }
+
   @media (max-width: 600px) {
     .tiles {
       gap: 8px;
+    }
+
+    .tiles.four {
+      grid-template-columns: repeat(2, 1fr);
     }
 
     .tile {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { chordShapes } from '../music';
+  import { MAX_FRET, STRING_SETS, chordShapes, toneSpots } from '../music';
   import type { Comper } from '../state/comper.svelte';
   import type { Trainer } from '../state/trainer.svelte';
   import Fretboard from './Fretboard.svelte';
@@ -21,6 +21,17 @@
       ? chordShapes({ root_pc: current.root_pc, quality: current.quality, string_set: stringSet })
       : []
   );
+
+  /** Shapes are triads, so a 7th is marked beside them on the same strings. */
+  let extras = $derived.by(() => {
+    const seventh = current?.seventh;
+    if (!seventh || trainer.settings?.comp_root_only) return [];
+    return toneSpots(seventh.pc, STRING_SETS[stringSet].indices, [0, MAX_FRET]).map((spot) => ({
+      ...spot,
+      name: seventh.name,
+      tone: 'seventh' as const
+    }));
+  });
 </script>
 
 {#if current}
@@ -30,7 +41,7 @@
         <h1 class="chord">{current.name}</h1>
       {/key}
     </div>
-    <ToneTiles spelling={current.spelling} />
+    <ToneTiles spelling={current.spelling} seventh={current.seventh?.name} />
   </section>
 
   <ol class="progression" aria-label="Progression">
@@ -64,6 +75,7 @@
       showLabels={trainer.showLabels}
       spelling={current.spelling}
       rootOnly={trainer.settings?.comp_root_only ?? false}
+      {extras}
     />
   </section>
 

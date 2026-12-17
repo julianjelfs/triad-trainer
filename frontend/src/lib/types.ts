@@ -1,4 +1,5 @@
-export type Quality = 'major' | 'minor';
+/** The triad under a chord. A 7th, if there is one, is added to it. */
+export type Quality = 'major' | 'minor' | 'diminished';
 export type Inversion = 'root' | 'first' | 'second';
 export type ChordTone = 'root' | 'third' | 'fifth';
 export type Tonality = 'major' | 'minor';
@@ -20,7 +21,7 @@ export interface TriadItem extends ChordItem {
 export interface Settings {
   /** Root pitch class of the chord learning mode shows. */
   learn_key: number;
-  learn_quality: Quality;
+  learn_quality: Tonality;
   learn_string_set: number;
   bpm: number;
   show_labels: boolean;

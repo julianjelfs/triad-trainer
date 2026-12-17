@@ -75,7 +75,7 @@
       {#key chord.name}
         <h2 class="chord">{chord.name}</h2>
       {/key}
-      <ToneTiles spelling={chord.spelling} />
+      <ToneTiles spelling={chord.spelling} seventh={chord.seventh?.name} />
     </section>
 
     <ol class="progression" aria-label="Progression">

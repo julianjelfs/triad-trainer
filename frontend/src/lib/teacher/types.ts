@@ -4,7 +4,7 @@
  * it is worked out from the event log (see `progress.ts`).
  */
 
-/** A note's job in a chord. Triads use the first three; a dominant 7th adds the fourth. */
+/** A note's job in a chord. Triads use the first three; a 7th chord adds the fourth. */
 export type Fn = 'root' | 'third' | 'fifth' | 'seventh';
 
 export type Direction = 'up' | 'down';

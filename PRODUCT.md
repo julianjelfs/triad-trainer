@@ -29,7 +29,7 @@ A single-chord, whole-neck view coloured by movable-do role (do = root, mi = thi
 
 - Learn mode: pick key (12), quality (major/minor), string set (6-5-4, 5-4-3, 4-3-2, 3-2-1). Fretboard to fret 15 with every shape, note names toggle, three-beat metronome with BPM.
 - Comping mode: progression, key, string set, sound (piano/guitar), BPM. One bar of count-in, then the loop. Shows current chord, next chord, progression strip, and loop count.
-- Teacher mode: six focuses in order (major triads in C; minors; new positions; keys of G and F; dominant 7th; every key). Each day is sing, ear, position and improvisation blocks sized to the budget. A focus ends with an exit test after its minimum days.
+- Teacher mode: eight focuses in order (major triads in C; minors; dominant 7th; major and minor 7ths; new positions; keys of G and F; diminished and half-diminished; every key). Each day is sing, ear, position and improvisation blocks sized to the budget. A focus ends with an exit test after its minimum days.
 - The mic grades sung notes. Improvisation is recorded, listened back and ticked against a checklist. Only exit-test takes reach the Pi.
 - Practice is an append-only event log, kept in IndexedDB and synced to SQLite on the Pi. Settings persist the same way. No accounts.
 - Stack: Svelte 5 + Vite frontend, FastAPI backend. No CSS framework.

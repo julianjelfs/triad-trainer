@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chordShapes, shapesInWindow } from '../music';
-import { EXIT, FOCUSES, lessonFor } from './curriculum';
+import { WINDOW_WIDTH, chordShapes, shapesInWindow } from '../music';
+import { EXIT, FOCUSES, focusById, lessonFor } from './curriculum';
 import {
   chordRoot,
   earChordNotes,
@@ -165,7 +165,7 @@ describe('the ladder', () => {
   });
 
   it('every ear question asked on a step is one that step allows, and its answer is a button', () => {
-    const lesson = lessonFor(FOCUSES[4], 8);
+    const lesson = lessonFor(focusById('f7')!, 8);
     for (const rung of EAR_RUNGS) {
       for (let i = 0; i < 60; i++) {
         const q = makeEarQuestion({ chords: lesson.earChords, stats: {}, bands: rung.bands, roots: rung.roots });
@@ -176,7 +176,7 @@ describe('the ladder', () => {
   });
 
   it('every sing question asked on a rung is one that rung allows', () => {
-    const lesson = lessonFor(FOCUSES[4], 8);
+    const lesson = lessonFor(focusById('f7')!, 8);
     for (const rung of SING_RUNGS) {
       for (let i = 0; i < 60; i++) {
         const q = makeChordToneQuestion({ chords: lesson.earChords, range: { low: 43, high: 64 }, stats: {}, rung });
@@ -203,9 +203,12 @@ function minDaysF1(): number {
 describe('lessons', () => {
   it('I6: every chord in every lesson has a whole shape inside its fret window', () => {
     for (const focus of FOCUSES) {
-      const days = Math.max(...focus.stages.map((s) => s.fromDay), focus.keys.length, focus.areas.length);
+      // From the last stage on, every key meets every string set within this many days.
+      const days = Math.max(...focus.stages.map((s) => s.fromDay)) + focus.keys.length * focus.areas.length;
       for (let day = 1; day <= days; day++) {
         const lesson = lessonFor(focus, day);
+        // A hand's width, not the whole-neck fallback.
+        expect(lesson.window[1] - lesson.window[0], `${focus.id} day ${day}`).toBe(WINDOW_WIDTH);
         for (const chord of lesson.earChords) {
           const shapes = chordShapes({ ...chord, string_set: lesson.stringSet });
           const inside = shapesInWindow(shapes, lesson.window);
@@ -221,7 +224,10 @@ describe('lessons', () => {
 });
 
 describe('chord-tone questions', () => {
-  const lesson = lessonFor(FOCUSES[4], 6); // includes a V7, so 7ths are in play
+  // Every kind of chord taught: triads, dominant, major and minor 7ths, and both diminished.
+  const lesson = {
+    earChords: ['f2', 'f5', 'f7', 'f8'].flatMap((id) => lessonFor(focusById(id)!, 10).earChords)
+  };
   const voice = { low: 48, high: 64 };
 
   it('I3: an ear question plays the chord it names, then the tone it names, where it says', () => {

@@ -34,6 +34,8 @@ export interface Rung extends Step {
   directions: Direction[];
   /** Sing the reference itself back. */
   echo?: boolean;
+  /** The only tones that may be the answer. Left out, any may. */
+  targets?: Fn[];
   /** Only questions whose answer is the root, by the shorter way. */
   home?: boolean;
   /** The same tone an octave away may be the target. */
@@ -42,10 +44,10 @@ export interface Rung extends Step {
 
 export const SING_RUNGS: Rung[] = [
   { id: 'echo', goal: 'Sing back the note you hear.', from: 'root', directions: ['up'], echo: true },
-  { id: 'root-up', goal: 'From the root, up to the 3rd or 5th.', from: 'root', directions: ['up'] },
-  { id: 'home', goal: 'From the 3rd or 5th, home to the nearest root.', from: 'any', directions: ['up', 'down'], home: true },
+  { id: 'root-up', goal: 'From the root, up to the 3rd or 5th.', from: 'root', directions: ['up'], targets: ['third', 'fifth'] },
+  { id: 'home', goal: 'From another chord tone, home to the nearest root.', from: 'any', directions: ['up', 'down'], home: true },
   { id: 'any-up', goal: 'From any chord tone, up to another.', from: 'any', directions: ['up'] },
-  { id: 'root-down', goal: 'From the root, down to the 5th or 3rd.', from: 'root', directions: ['down'] },
+  { id: 'root-down', goal: 'From the root, down to another chord tone.', from: 'root', directions: ['down'] },
   { id: 'any-down', goal: 'From any chord tone, down to another.', from: 'any', directions: ['down'] },
   // No octave questions in singing: the judge takes any octave, so "the root
   // above" from a root would pass by singing back what you heard.
@@ -63,7 +65,7 @@ export interface EarRung extends Step {
  * hear), then anywhere over two octaves, octave jumps included.
  */
 export const EAR_RUNGS: EarRung[] = [
-  { id: 'ear-above-3-5', goal: 'A note above the chord: the 3rd or the 5th?', bands: ['above'], roots: false },
+  { id: 'ear-above-3-5', goal: 'A note above the chord, never the root: which tone is it?', bands: ['above'], roots: false },
   { id: 'ear-above', goal: 'A note above the chord: which tone is it?', bands: ['above'], roots: true },
   { id: 'ear-below', goal: 'A note below the chord: which tone is it?', bands: ['below'], roots: true },
   { id: 'ear-anywhere', goal: 'A note anywhere, two octaves round the chord.', bands: ['below', 'above', 'high'], roots: true }
@@ -116,6 +118,7 @@ export function atTop(state: Climb, mode: Mode): boolean {
 export function onRung(q: ChordToneQuestion, rung: Rung): boolean {
   if (rung.from === 'root' && q.refFn !== 'root') return false;
   if (!rung.directions.includes(q.direction)) return false;
+  if (rung.targets && !rung.targets.includes(q.targetFn)) return false;
   if (rung.echo) return false; // echo questions are made separately
   if (q.refFn === q.targetFn && !rung.octaves) return false;
   if (rung.home && (q.targetFn !== 'root' || Math.abs(q.target - q.ref) > 6)) return false;

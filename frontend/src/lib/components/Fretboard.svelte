@@ -293,7 +293,7 @@
         {@const p = at(dotAlong(extra.fret), stringAcross(extra.string))}
         <g class="dot">
           <circle class="note {extra.tone}" cx={p.x} cy={p.y} r={g.dotRadius}>
-            <title>{extra.tone === 'seventh' ? '7th' : SOLFEGE[extra.tone]} · {extra.name}</title>
+            <title>{SOLFEGE[extra.tone]} · {extra.name}</title>
           </circle>
           {#if showLabels}
             <text class="note-name {extra.tone}" x={p.x} y={p.y} font-size={vertical ? 14 : 11.5}

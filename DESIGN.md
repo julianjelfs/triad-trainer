@@ -1,5 +1,5 @@
 ---
-name: Triad Trainer
+name: Tonal
 description: A classroom solfège chart turned into a guitar tool. Warm paper, brown-black ink, and three colours for do, mi and so.
 colors:
   do: "#c93c25"
@@ -149,7 +149,7 @@ components:
     padding: "12px 16px"
 ---
 
-# Design System: Triad Trainer
+# Design System: Tonal
 
 ## Overview
 

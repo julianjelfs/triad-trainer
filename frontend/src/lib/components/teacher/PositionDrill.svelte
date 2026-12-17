@@ -6,7 +6,7 @@
    */
   import { chordShapes } from '../../music';
   import { windowTones } from '../../teacher/neck';
-  import { ARPEGGIO_ORDERS, type Lesson } from '../../teacher/curriculum';
+  import { arpeggioOrders, type Lesson } from '../../teacher/curriculum';
   import { nameOf } from '../../teacher/earQuestions';
   import Fretboard from '../Fretboard.svelte';
   import ToneTiles from '../ToneTiles.svelte';
@@ -28,14 +28,14 @@
   );
   let extras = $derived(windowTones(chord, lesson.window));
   let orders = $derived(
-    ARPEGGIO_ORDERS.map((order) => order.map((fn) => nameOf(chord, fn)).join(' '))
+    arpeggioOrders(chord).map((order) => order.map((fn) => nameOf(chord, fn)).join(' '))
   );
 </script>
 
 <div class="position">
   <section class="hero">
     <h2 class="chord">{chord.name}</h2>
-    <ToneTiles spelling={chord.spelling} />
+    <ToneTiles spelling={chord.spelling} seventh={chord.seventh?.name} />
   </section>
 
   <p class="instruction">

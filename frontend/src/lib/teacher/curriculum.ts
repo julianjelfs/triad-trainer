@@ -1,7 +1,7 @@
 /**
  * What the teacher teaches, as data. Each focus widens one thing, so the ear
- * never has to move faster than the hands: minor chords, then other string
- * sets, then other keys, then the 7th, then every key.
+ * never has to move faster than the hands: minor chords, then 7ths, then other
+ * string sets, then other keys, then diminished chords, then every key.
  *
  * Everything else about a day's lesson is worked out from the focus and how
  * many days you have practised on it, by `lessonFor`.
@@ -43,6 +43,10 @@ const G = 7;
 /** Round the cycle of fourths, the order jazz players drill keys in. */
 const CYCLE_OF_FOURTHS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
 
+/**
+ * In the order they are taught. Ids are stored on every practice event, so a
+ * focus keeps its id wherever it moves to: they are names, not positions.
+ */
 export const FOCUSES: Focus[] = [
   {
     id: 'f1',
@@ -73,32 +77,6 @@ export const FOCUSES: Focus[] = [
     bpm: 70
   },
   {
-    id: 'f3',
-    title: 'New positions in C',
-    goal: 'Find the same chord tones on strings 3-2-1 and 5-4-3, not just the set you know.',
-    keys: [C],
-    areas: [{ stringSet: 3 }, { stringSet: 1 }],
-    stages: [
-      { fromDay: 1, progression: 'I-IV-V-IV' },
-      { fromDay: 5, progression: 'I-vi-IV-V' }
-    ],
-    minDays: 8,
-    bpm: 72
-  },
-  {
-    id: 'f4',
-    title: 'The keys of G and F',
-    goal: 'Hear chord tones by their job, not their letter, so moving key changes nothing but the place.',
-    keys: [G, F],
-    areas: [{ stringSet: 2 }],
-    stages: [
-      { fromDay: 1, progression: 'I-vi-IV-V' },
-      { fromDay: 5, progression: 'vi-IV-I-V' }
-    ],
-    minDays: 8,
-    bpm: 72
-  },
-  {
     id: 'f5',
     title: 'The dominant 7th',
     goal: 'Hear the 7th of V7 above and below, and use it to pull a phrase home to I.',
@@ -112,6 +90,59 @@ export const FOCUSES: Focus[] = [
     bpm: 72
   },
   {
+    id: 'f7',
+    title: 'Major and minor 7ths',
+    goal: 'Hear the soft 7ths of Cmaj7 and Dm7 against the pull of G7, and play through a ii-V-I.',
+    keys: [C],
+    areas: [{ stringSet: 2, window: [3, 7] }],
+    stages: [
+      { fromDay: 1, progression: 'Imaj7-IVmaj7' },
+      { fromDay: 5, progression: 'ii7-V7-Imaj7' }
+    ],
+    minDays: 10,
+    bpm: 70
+  },
+  {
+    id: 'f3',
+    title: 'New positions in C',
+    goal: 'Find the same chord tones, 7ths included, on strings 3-2-1 and 5-4-3, not just the set you know.',
+    keys: [C],
+    areas: [{ stringSet: 3 }, { stringSet: 1 }],
+    stages: [
+      { fromDay: 1, progression: 'I-IV-V-IV' },
+      { fromDay: 3, progression: 'I-vi-IV-V' },
+      { fromDay: 6, progression: 'ii7-V7-Imaj7' }
+    ],
+    minDays: 8,
+    bpm: 72
+  },
+  {
+    id: 'f4',
+    title: 'The keys of G and F',
+    goal: 'Hear chord tones by their job, not their letter, so moving key changes nothing but the place.',
+    keys: [G, F],
+    areas: [{ stringSet: 2 }],
+    stages: [
+      { fromDay: 1, progression: 'I-vi-IV-V' },
+      { fromDay: 5, progression: 'ii7-V7-Imaj7' }
+    ],
+    minDays: 8,
+    bpm: 72
+  },
+  {
+    id: 'f8',
+    title: 'Diminished and half-diminished',
+    goal: 'Hear the flat 5th of Bdim and Bm7b5, and let it lean into C or, through E7, into Am.',
+    keys: [C],
+    areas: [{ stringSet: 2, window: [3, 7] }],
+    stages: [
+      { fromDay: 1, progression: 'I-viidim' },
+      { fromDay: 5, progression: 'viihd7-III7-vi' }
+    ],
+    minDays: 8,
+    bpm: 70
+  },
+  {
     id: 'f6',
     title: 'Every key',
     goal: 'All of it, in a new key and a new position every day.',
@@ -119,7 +150,8 @@ export const FOCUSES: Focus[] = [
     areas: [{ stringSet: 2 }, { stringSet: 3 }, { stringSet: 1 }],
     stages: [
       { fromDay: 1, progression: 'I-vi-IV-V' },
-      { fromDay: 7, progression: 'I-IV-V7-I' }
+      { fromDay: 5, progression: 'I-IV-V7-I' },
+      { fromDay: 9, progression: 'ii7-V7-Imaj7' }
     ],
     minDays: 14,
     bpm: 76
@@ -153,14 +185,27 @@ export const CHECKLIST = [
   "I kept to today's rule"
 ];
 
-/** Arpeggio orders for the position block, as chord tones. */
-export const ARPEGGIO_ORDERS: Fn[][] = [
+/** Arpeggio orders for the position block, for a triad. */
+const TRIAD_ORDERS: Fn[][] = [
   ['root', 'third', 'fifth'],
   ['third', 'root', 'fifth'],
   ['fifth', 'third', 'root'],
   ['root', 'fifth', 'third'],
   ['third', 'fifth', 'root']
 ];
+
+/** The same for a chord with a 7th, every one of them using it. */
+const SEVENTH_ORDERS: Fn[][] = [
+  ['root', 'third', 'fifth', 'seventh'],
+  ['seventh', 'fifth', 'third', 'root'],
+  ['third', 'fifth', 'seventh', 'root'],
+  ['third', 'seventh', 'root', 'fifth'],
+  ['seventh', 'root', 'third', 'fifth']
+];
+
+export function arpeggioOrders(chord: KeyChord): Fn[][] {
+  return chord.seventh ? SEVENTH_ORDERS : TRIAD_ORDERS;
+}
 
 /** Days away after which a lesson eases off a stage. */
 export const REVIEW_AFTER_DAYS = 4;

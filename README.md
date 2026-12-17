@@ -1,4 +1,7 @@
-# Triad Trainer
+# Tonal
+
+It started as Triad Trainer. The repo, the `triad-trainer` command, the service
+on the Pi and the web address keep the old name.
 
 ![A major on strings 5-4-3: do, mi and so tiles beside the chord name, and three shapes up the neck with roots in red, thirds in marigold and fifths in blue](docs/learn.png)
 
@@ -31,7 +34,7 @@ blocks, timed to your budget:
   back and tick what you heard.
 
 Singing and ear work climb a ladder. Singing starts with echoing a note
-back, then root up to the 3rd or 5th, then from those back to the root, and works up to any tone in either
+back, then root up to the 3rd or 5th, then from any tone home to the root, and works up to any tone in either
 direction. The ear drill starts with a note above the chord that is the 3rd
 or the 5th, then adds the root, then puts the note below the chord, and
 ends with notes anywhere across two octaves. Seven right out of the last eight moves you
@@ -47,8 +50,9 @@ and a sing question is asked again when you carry on. The piano or guitar
 choice in settings is one setting for every exercise, teacher and free
 practice alike.
 
-The curriculum has six focuses: triads in C above and below, the minor chords,
-new positions, the keys of G and F, the dominant 7th, then every key. Each has
+The curriculum has eight focuses: triads in C above and below, the minor
+chords, the dominant 7th, major and minor 7ths, new positions, the keys of G
+and F, diminished and half-diminished chords, then every key. Each has
 a minimum number of practice days. After those, the next session is its exit
 test: 30 ear questions at 85% or better, 5 sung notes all right, and two
 recorded minutes with every box ticked. The test only comes due once you've done the days and reached the top of

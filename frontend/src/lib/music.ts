@@ -2,7 +2,7 @@
  * Guitar triad theory. Pure functions, no DOM, no network — the backend never
  * needs to know any of this, it only deals in the item's four identifying fields.
  */
-import type { ChordItem, ChordTone, Inversion, Quality, Shape, TriadItem } from './types';
+import type { ChordItem, ChordTone, Inversion, Quality, Shape, Tonality, TriadItem } from './types';
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -45,7 +45,8 @@ export const DOT_LABELS: { value: 'names' | 'blank'; label: string }[] = [
   { value: 'blank', label: 'Blank' }
 ];
 
-export const QUALITIES: { value: Quality; label: string }[] = [
+/** The qualities learning mode offers. */
+export const QUALITIES: { value: Tonality; label: string }[] = [
   { value: 'major', label: 'Major' },
   { value: 'minor', label: 'Minor' }
 ];
@@ -55,6 +56,13 @@ export const INVERSIONS: { value: Inversion; label: string }[] = [
   { value: 'first', label: 'First inversion' },
   { value: 'second', label: 'Second inversion' }
 ];
+
+/** Semitones from the root to the 3rd and 5th of each triad. */
+export const TRIAD_INTERVALS: Record<Quality, { third: number; fifth: number }> = {
+  major: { third: 4, fifth: 7 },
+  minor: { third: 3, fifth: 7 },
+  diminished: { third: 3, fifth: 6 }
+};
 
 /** Every inversion, in the order they are offered. */
 export const ALL_INVERSIONS: Inversion[] = INVERSIONS.map((inversion) => inversion.value);
@@ -67,11 +75,16 @@ const TONE_ORDER: Record<Inversion, ChordTone[]> = {
 };
 
 /**
- * Movable-do name for each chord tone. Minor triads use the same three, so the
- * colours mark the tone's job in the chord and the note name shows the flat
- * third.
+ * Movable-do name for each chord tone. Every chord uses the same ones, so the
+ * colours mark the tone's job in the chord and the note name shows whether the
+ * 3rd, 5th or 7th is flat.
  */
-export const SOLFEGE: Record<ChordTone, string> = { root: 'do', third: 'mi', fifth: 'so' };
+export const SOLFEGE: Record<ChordTone | 'seventh', string> = {
+  root: 'do',
+  third: 'mi',
+  fifth: 'so',
+  seventh: 'ti'
+};
 
 export function inversionLabel(inversion: Inversion): string {
   return INVERSIONS.find((i) => i.value === inversion)!.label;
@@ -115,12 +128,13 @@ function neckPositions(item: TriadItem): number[][] {
   return [...found.values()].sort((a, b) => Math.min(...a) - Math.min(...b));
 }
 
-function chordTones(item: TriadItem): Record<ChordTone, number> {
-  const thirdInterval = item.quality === 'major' ? 4 : 3;
+/** The pitch class of each tone of a triad. */
+export function chordTones(item: Pick<ChordItem, 'root_pc' | 'quality'>): Record<ChordTone, number> {
+  const { third, fifth } = TRIAD_INTERVALS[item.quality];
   return {
     root: item.root_pc,
-    third: (item.root_pc + thirdInterval) % 12,
-    fifth: (item.root_pc + 7) % 12
+    third: (item.root_pc + third) % 12,
+    fifth: (item.root_pc + fifth) % 12
   };
 }
 

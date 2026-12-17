@@ -72,7 +72,43 @@ describe('chordsInKey', () => {
           expect((letter(fifth) - letter(root) + 7) % 7, c.name).toBe(4);
           expect(pitchOf(root)).toBe(c.root_pc);
           expect(pitchOf(third)).toBe((c.root_pc + (c.quality === 'major' ? 4 : 3)) % 12);
-          expect(pitchOf(fifth)).toBe((c.root_pc + 7) % 12);
+          expect(pitchOf(fifth)).toBe((c.root_pc + (c.quality === 'diminished' ? 6 : 7)) % 12);
+        }
+      }
+    }
+  });
+});
+
+describe('7th and diminished chords', () => {
+  const tonesOf = (id: string, tonic: number) =>
+    chordsInKey(findProgression(id), tonic).map((c) => [
+      c.name,
+      c.numeral,
+      [c.spelling.root, c.spelling.third, c.spelling.fifth, c.seventh?.name].filter(Boolean).join(' ')
+    ]);
+
+  it('names and spells each kind of chord the curriculum teaches', () => {
+    expect(tonesOf('ii7-V7-Imaj7', 0)).toEqual([
+      ['Dm7', 'ii7', 'D F A C'],
+      ['G7', 'V7', 'G B D F'],
+      ['Cmaj7', 'Imaj7', 'C E G B']
+    ]);
+    expect(tonesOf('I-viidim', 0)[1]).toEqual(['Bdim', 'vii°', 'B D F']);
+    expect(tonesOf('viihd7-III7-vi', 0)).toEqual([
+      ['Bm7b5', 'viiø7', 'B D F A'],
+      ['E7', 'III7', 'E G# B D'],
+      ['Am', 'vi', 'A C E']
+    ]);
+  });
+
+  it('spells every 7th a 7th above its root, meaning the pitch that sounds', () => {
+    for (const progression of PROGRESSIONS) {
+      for (let tonic = 0; tonic < 12; tonic++) {
+        for (const c of chordsInKey(progression, tonic)) {
+          if (!c.seventh) continue;
+          const letter = (name: string) => LETTERS.indexOf(name[0]);
+          expect((letter(c.seventh.name) - letter(c.spelling.root) + 7) % 7, c.name).toBe(6);
+          expect(pitchOf(c.seventh.name), c.name).toBe(c.seventh.pc);
         }
       }
     }
